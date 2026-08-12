@@ -1,6 +1,6 @@
 ---
 name: tectonic-pdf
-description: Generate PDFs from LaTeX (.tex) or Markdown (.md) using Tectonic, a self-contained TeX engine. Use whenever the user wants a PDF, whether converting markdown, compiling existing LaTeX, writing a document from scratch (reports, resumes, letters, CVs), or live-rebuilding while the user edits. Trigger on words like "make a PDF", "convert to PDF", "render this markdown", "compile this tex", "latex", "tectonic", "typeset" — even when the tool is never named.
+description: Generate PDFs from LaTeX (.tex) or Markdown (.md) using Tectonic, a self-contained TeX engine. Use whenever the user wants a PDF, whether converting markdown, compiling existing LaTeX, writing a document from scratch (reports, resumes, letters, CVs), adding a designed cover page, or live-rebuilding while the user edits. Also use when the user asks to check diagrams for overlaps/cleanliness, review rendered figure pages, or verify a PDF's layout visually — the skill covers TikZ figure QA and cover-page verification. Trigger on words like "make a PDF", "convert to PDF", "render this markdown", "compile this tex", "latex", "tectonic", "typeset" — even when the tool is never named.
 ---
 
 # Tectonic PDF generation
@@ -126,6 +126,13 @@ Study notes and reports read much better with colored callout boxes and a consis
 - **Copy the exact working preamble from `references/oreilly-style.md`** — the `attach boxed title` definitions and the part-banner format are fiddly and were debugged once already; do not improvise them from memory.
 - TikZ (`\usetikzlibrary{arrows.meta, positioning}`) is in the bundle — draw stack/layer diagrams, handshakes, and box-and-arrow figures with it instead of ASCII art. Patterns live in the same reference file.
 
+## Covers and diagram QA
+
+Two visual pitfalls that compile clean but ship broken, each with its own reference file:
+
+- **Cover pages** — a designed cover (colored band + title) has one notorious bug, the **descender clip**: a band ending at the text baseline slices off the 'p'/'q' descenders, invisible in source, visible only in the render. When the user asks for a cover page, read `references/cover-page.md` for the working structure, the band-margin rule, and the mandatory page-1 render check.
+- **TikZ diagram QA** — figures can compile clean and still ship overlapping labels, arrows crossing text, or touching boxes. When the document has TikZ figures — or the user asks to "check the diagrams", "look for overlaps", "clean up the figures" — run the workflow in `references/diagram-qa.md`: locate figures per page, render, vision-pass, and settle every suspicion with a **geometry check** from the TikZ source (vision alone misreads small elements and confabulates).
+
 ## Images in the PDF
 
 - **XeTeX cannot include `.webp` (or `.gif`) images directly** — convert to PNG first: `magick in.webp -resize "1600>" -background white -flatten out.png` (flatten renders transparency on white; the resize keeps the PDF size sane).
@@ -140,8 +147,9 @@ A compile that succeeds can still ship broken pages. Before declaring done:
 1. `pdfinfo <input>.pdf | grep Pages` — sanity-check the page count.
 2. `grep "^!" <input>.log` and `grep "Overfull" <input>.log` — zero errors; overfull boxes are fixable cosmetics.
 3. Render sampled pages (`pdftoppm -png -r 60 -f N -l N <input>.pdf /tmp/pg`) and inspect them with a vision pass: title page, one figure-heavy page, one box-heavy page.
-4. Cross-check any suspicious text with `pdftotext` — vision reads of small print misreport (a 60-dpi read of "Symmetric Key Exchange" once came back as "Diffie-Hellman Key Exchange"); the extracted text is ground truth.
-5. After a font swap, `pdffonts <input>.pdf` — every family you loaded must appear in the list (plus math fonts).
+4. If the document has TikZ figures, run the diagram QA workflow (`references/diagram-qa.md`) — figure pages move between compiles, so re-locate them before re-rendering, and settle every suspected collision with the geometry check.
+5. Cross-check any suspicious text with `pdftotext` — vision reads of small print misreport (a 60-dpi read of "Symmetric Key Exchange" once came back as "Diffie-Hellman Key Exchange"); the extracted text is ground truth.
+6. After a font swap, `pdffonts <input>.pdf` — every family you loaded must appear in the list (plus math fonts).
 
 ## Troubleshooting
 
