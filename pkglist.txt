@@ -6,8 +6,6 @@ alsa-firmware
 alsa-utils
 android-tools
 anki
-ansible
-antigravity-cli
 appimagelauncher
 ark
 asar
@@ -18,6 +16,7 @@ autoconf
 automake
 avahi
 aws-cli
+azure-cli
 b43-fwcutter
 base-devel
 bash
@@ -29,16 +28,20 @@ bleachbit
 bluedevil
 bluez-utils
 borg
+bpf
+bpftop
+bpftrace
 brave-origin-bin
 breeze-gtk
+bridge-utils
 btop
 btrfs-progs
 bzip2
-c-lolcat
 calf
 cava
 chaotic-keyring
 chaotic-mirrorlist
+clang
 cloc
 cmake
 coreutils
@@ -87,8 +90,8 @@ file
 filesystem
 findutils
 flex
+foliate
 font-manager
-fx
 fzf
 gawk
 gcc-libs
@@ -107,7 +110,6 @@ gopls
 goreleaser
 gparted
 grep
-grpcurl-bin
 grsync
 grub
 grub-btrfs
@@ -131,6 +133,7 @@ img2pdf
 inetutils
 inotify-tools
 intel-ucode
+inter-font
 inxi
 ipcalc
 iproute2
@@ -189,6 +192,7 @@ libinput-gestures
 libva-intel-driver
 libva-nvidia-driver
 libvdpau-va-gl
+libvirt
 licenses
 linux-wifi-hotspot
 linux61
@@ -196,6 +200,7 @@ linux61-nvidia-580xx
 linux66
 linux66-nvidia-580xx
 linux66-virtualbox-host-modules
+llvm
 logrotate
 lsp-plugins
 lua-language-server
@@ -237,7 +242,6 @@ mtpfs
 nano
 nano-syntax-highlighting
 neovim
-netbeans
 nethogs
 networkmanager
 networkmanager-l2tp
@@ -259,14 +263,16 @@ nvidia-580xx-utils
 nvidia-container-toolkit
 nvidia-prime
 nvtop
-obs-studio
 okular
 ollama
-opencode-bin
+openbsd-netcat
+opencode-beta
 openresolv
 openssh
+opentofu
 optipng
 os-prober
+otf-atkinson-hyperlegible-next
 p7zip-gui
 packagekit-qt5
 pacman
@@ -276,6 +282,7 @@ pamac-tray-icon-plasma
 papirus-folders
 papirus-icon-theme
 partitionmanager
+pass
 patch
 pavucontrol
 pciutils
@@ -285,7 +292,6 @@ perl-file-mimeinfo
 pgcli
 phonon-qt5-gstreamer
 phonon-qt6-mpv
-pi-coding-agent
 pkgconf
 plasma-browser-integration
 plasma-desktop
@@ -294,10 +300,8 @@ plasma-pa
 plasma-simplemenu
 plasma-systemmonitor
 plasma-workspace
-plasma-x11-session
 plasma6-runners-emojirunner
 playerctl
-pnpm
 poppler-data
 powerdevil
 powertop
@@ -311,6 +315,8 @@ python-pip
 python-pipx
 python-pyqt5
 qbittorrent
+qemu-desktop
+qrca
 qt5-imageformats
 qt5-networkauth
 qt5-script
@@ -324,7 +330,6 @@ rsync
 ruby
 s-nail
 samba
-scrot
 sd
 sddm
 sddm-breath-theme
@@ -343,6 +348,7 @@ stacer-bin
 starship
 startup-notification
 stow
+strace
 sudo
 syncthing
 sysfsutils
@@ -351,9 +357,11 @@ systemd-fsck-silent
 systemd-kcm
 systemd-sysvcompat
 systemsettings
+tailscale
 tar
 tcpdump
 tealdeer
+tectonic
 telegram-desktop
 terminus-font
 terraform
@@ -387,6 +395,7 @@ uvicorn
 vagrant
 vdpauinfo
 vesktop
+virt-viewer
 virtualbox
 virtualbox-guest-iso
 virtualbox-guest-utils
@@ -395,6 +404,7 @@ which
 wireguard-tools
 wireless-regdb
 wireplumber
+wl-clipboard
 wpa_supplicant
 wrk
 xclip
@@ -415,6 +425,7 @@ xorg-xinit
 xorg-xkill
 xournalpp
 xz
+yacreader
 yaml-language-server
 yarn
 yarr-bin
