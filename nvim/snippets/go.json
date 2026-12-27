@@ -1,0 +1,167 @@
+{
+  "Package main": {
+    "prefix": "pkg",
+    "body": ["package main", "", "func main() {", "\t$0", "}"],
+    "description": "Package main and main function"
+  },
+  "Import": {
+    "prefix": "imp",
+    "body": ["import \"${1:fmt}\""],
+    "description": "Single import"
+  },
+  "Import block": {
+    "prefix": "impb",
+    "body": ["import (", "\t\"${1:fmt}\"", "\t\"$0\"", ")"],
+    "description": "Grouped import block"
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": ["func ${1:name}(${2:args}) ${3:returnType} {", "\t$0", "}"],
+    "description": "Function declaration"
+  },
+  "Method": {
+    "prefix": "method",
+    "body": ["func (${1:r} *${2:Receiver}) ${3:Name}(${4:args}) ${5:returnType} {", "\t$0", "}"],
+    "description": "Method declaration"
+  },
+  "Main function": {
+    "prefix": "main",
+    "body": ["func main() {", "\t$0", "}"],
+    "description": "Main function"
+  },
+  "Struct": {
+    "prefix": "str",
+    "body": ["type ${1:Name} struct {", "\t${2:Field} ${3:Type}", "}", "$0"],
+    "description": "Struct type"
+  },
+  "Interface": {
+    "prefix": "intf",
+    "body": ["type ${1:Name} interface {", "\t${2:Method}(${3:args}) ${4:returnType}", "}", "$0"],
+    "description": "Interface type"
+  },
+  "If": {
+    "prefix": "if",
+    "body": ["if ${1:condition} {", "\t$0", "}"],
+    "description": "If statement"
+  },
+  "If error": {
+    "prefix": "iferr",
+    "body": ["if err != nil {", "\treturn ${1:err}", "}", "$0"],
+    "description": "Check and return error"
+  },
+  "If else": {
+    "prefix": "ifelse",
+    "body": ["if ${1:condition} {", "\t$0", "} else {", "\t${2:}", "}"],
+    "description": "If/else statement"
+  },
+  "For index": {
+    "prefix": "fori",
+    "body": ["for i := 0; i < ${1:n}; i++ {", "\t$0", "}"],
+    "description": "Indexed for loop"
+  },
+  "For range": {
+    "prefix": "forr",
+    "body": ["for ${1:k}, ${2:v} := range ${3:collection} {", "\t$0", "}"],
+    "description": "Range for loop"
+  },
+  "For ever": {
+    "prefix": "for",
+    "body": ["for {", "\t$0", "}"],
+    "description": "Infinite for loop"
+  },
+  "Switch": {
+    "prefix": "sw",
+    "body": ["switch ${1:expr} {", "case ${2:value}:", "\t$0", "default:", "\t${3:}", "}"],
+    "description": "Switch statement"
+  },
+  "Type switch": {
+    "prefix": "tysw",
+    "body": ["switch v := ${1:expr}.(type) {", "case ${2:Type}:", "\t$0", "default:", "\t${3:}", "}"],
+    "description": "Type switch"
+  },
+  "Select": {
+    "prefix": "sel",
+    "body": ["select {", "case ${1:v}, ok := <-${2:ch}:", "\t$0", "}"],
+    "description": "Select statement"
+  },
+  "Defer closure": {
+    "prefix": "deferf",
+    "body": ["defer func() {", "\t$0", "}()"],
+    "description": "Deferred function closure"
+  },
+  "Goroutine closure": {
+    "prefix": "gor",
+    "body": ["go func() {", "\t$0", "}()"],
+    "description": "Goroutine closure"
+  },
+  "Channel": {
+    "prefix": "ch",
+    "body": ["${1:ch} := make(chan ${2:Type}, ${3:0})"],
+    "description": "Create a channel"
+  },
+  "Error return": {
+    "prefix": "err",
+    "body": ["return fmt.Errorf(\"${1:context}: %w\", ${2:err})"],
+    "description": "Wrap and return an error"
+  },
+  "Map": {
+    "prefix": "mkm",
+    "body": ["${1:m} := make(map[${2:string}]${3:int})"],
+    "description": "Create a map"
+  },
+  "Slice": {
+    "prefix": "slice",
+    "body": ["${1:s} := make([]${2:Type}, ${3:0}, ${4:0})"],
+    "description": "Create a slice"
+  },
+  "Const block": {
+    "prefix": "consts",
+    "body": ["const (", "\t${1:Name} = ${2:value}", "\t$0", ")"],
+    "description": "Const declaration block"
+  },
+  "Var block": {
+    "prefix": "vars",
+    "body": ["var (", "\t${1:name} ${2:Type}", "\t$0", ")"],
+    "description": "Var declaration block"
+  },
+  "Type alias": {
+    "prefix": "typealias",
+    "body": ["type ${1:Name} = ${2:Type}"],
+    "description": "Type alias"
+  },
+  "Unit test": {
+    "prefix": "test",
+    "body": ["func Test${1:Name}(t *testing.T) {", "\t$0", "}"],
+    "description": "Go unit test"
+  },
+  "Table test": {
+    "prefix": "testtable",
+    "body": [
+      "func Test${1:Name}(t *testing.T) {",
+      "\ttests := []struct {",
+      "\t\tname string",
+      "\t\twant ${2:string}",
+      "\t}{",
+      "\t\t{",
+      "\t\t\tname: \"${3:case}\",",
+      "\t\t\twant: \"${4:}\",",
+      "\t\t},",
+      "\t}",
+      "\tfor _, tt := range tests {",
+      "\t\tt.Run(tt.name, func(t *testing.T) {",
+      "\t\t\tif got := ${5:Func}(); got != tt.want {",
+      "\t\t\t\tt.Errorf(\"${5:Func}() = %v, want %v\", got, tt.want)",
+      "\t\t\t}",
+      "\t\t})",
+      "\t}",
+      "}",
+      "$0"
+    ],
+    "description": "Table-driven Go test"
+  },
+  "Benchmark": {
+    "prefix": "bench",
+    "body": ["func Benchmark${1:Name}(b *testing.B) {", "\tfor b.Loop() {", "\t\t$0", "\t}", "}"],
+    "description": "Go benchmark"
+  }
+}
