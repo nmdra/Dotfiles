@@ -87,6 +87,7 @@ style = "bold yellow"
 format = '[$symbol($version )(\(#$virtualenv\) )]($style)'
 
 [nodejs]
+disabled = true
 symbol = "󰎙 "
 style = "bold green"
 format = '[$symbol($version )]($style)'
