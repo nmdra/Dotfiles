@@ -1,4 +1,3 @@
-local assdraw = require 'mp.assdraw'
 local active = false
 local cursor_position = 1
 local time_scale = {60*60*10, 60*60, 60*10, 60, 10, 1, 0.1, 0.01, 0.001}
@@ -92,7 +91,7 @@ function seek_to()
 end
 
 function backspace()
-    if cursor_position ~= 9 or current_time[9] == 0 then
+    if cursor_position ~= 9 or history[history_position][9] == 0 then
         shift_cursor(true)
     end
     if history[history_position][cursor_position] ~= 0 then
@@ -125,7 +124,7 @@ for i = 0, 9 do
 end
 
 function set_active()
-    if not mp.get_property("seekable") then return end
+    if not mp.get_property_bool("seekable") then return end
     -- find duration of the video and set cursor position accordingly
     local duration = mp.get_property_number("duration")
     if duration ~= nil then
@@ -149,7 +148,10 @@ function set_inactive()
     for key, _ in pairs(key_mappings) do
         mp.remove_key_binding("seek-to-"..key)
     end
-    timer:kill()
+    if timer then
+        timer:kill()
+        timer = nil
+    end
     active = false
 end
 
