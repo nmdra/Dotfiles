@@ -9,7 +9,7 @@ A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rend
 - **Seek Previews:** Built into the controller, with local seekbar thumbnails and playlist covers. Thumbfast is no longer used.
 - **Miniplayer:** Provided by `kwin-pip.lua` on KDE Plasma Wayland.
 - **Hardware Decoding:** Optimized with `hwdec=auto-copy-safe`.
-- **Audio:** Dynamic normalization (`dynaudnorm`) enabled by default.
+- **Audio:** Dynamic normalization (`dynaudnorm`) is the default mode of the controller's Audio normalization group.
 - **Script Shortcuts Preserved:** The controller runs with `shortcuts=no`, so existing keyboard bindings and script hotkeys remain active.
 
 ---
@@ -62,7 +62,7 @@ Seeking shows a YouTube-style overlay with double chevrons and the amount moved 
 | `F5` / `Ctrl+r` | **Reload:** Reload stuck streams |
 | `PGUP` / `PGDWN` | **Better Chapters:** Next/Prev chapter |
 
-The main control bar also has a **Miniplayer** button on the right side; it toggles KWin PiP and shows a red indicator while active. The **speed button** beside it displays the current speed (`1×`, `1.25×`, etc.) and opens the dedicated speed panel with its slider, ± buttons, and presets. `[`/`]` show a `Playback speed` toast; a red underline marks non-1× speeds.
+The main control bar also has a **Miniplayer** button on the right side; it toggles KWin PiP and shows a red indicator while active. The **speed button** beside it displays the current speed (`1×`, `1.25×`, etc.) and opens the dedicated speed panel with its slider, ± buttons, and presets. `[`/`]` show a `Playback speed` toast; a red underline marks non-1× speeds. **In this video** and **Save screenshot** buttons live on the main control bar, while **Copy transcript** is available from **More options** (right-click or the `MENU` key).
 
 ### **Video & Audio Filters**
 
@@ -70,7 +70,7 @@ The main control bar also has a **Miniplayer** button on the right side; it togg
 | :--- | :--- |
 | `b` | Toggle Debanding |
 | `B` | Cycle Deband Strength (Light/Med/Heavy) |
-| `F2` | Cycle Audio Normalization (Loudness / Dynamic / Off) |
+| `F2` | Cycle Audio Normalization (Loudness / Dynamic / Stable volume / Vocal boost / Off) |
 | `Ctrl+Alt+r` | Rotate Video (90/180/270/0) |
 
 ---
@@ -119,13 +119,31 @@ thumbnailSize=360
 The controller's settings menu includes YouTube-style toggles and cycles:
 
 - **Skip silence** — toggles the bundled Skip Silence script and reflects its enabled state.
-- **Stable volume** — adds or removes the controller's labeled `dynaudnorm` filter.
-- **Audio normalization** — opens a dropdown submenu like **Audio track**, with checkmarked choices for **Loudness** (`loudnorm`), **Dynamic** (`dynaudnorm`), and **Off**. The current mode is shown on the row; `F2` still cycles the same setting.
+- **Audio normalization** — opens a dropdown submenu like **Audio track** with checkmarked mode choices and a short best-for caption under each mode; see **Audio Normalization Modes** below. The current mode is shown on the row, and `F2` cycles through all modes.
 - **Volume boost** — unlocks the volume slider up to 200%.
 - **Audio track**, **Subtitles/CC**, and **Quality** — open their own selection submenus with the current choice shown on the right.
-- Audio normalization only replaces known normalization filters, so the Skip Silence detection filter and Stable volume's separate filter are preserved when changing modes.
+- Audio normalization only replaces known normalization filters, so the Skip Silence detection filter is preserved when changing modes.
 - Miniplayer, Sleep timer, and Playback speed are intentionally not in this menu; PiP lives on the main Miniplayer button and `i`/`Ctrl+p`, while speed has its own button and panel.
 - **Stats for nerds** is available with `Shift+i` (and from the More options menu). The redundant top-right button was removed.
+
+### 🎚 Audio Normalization Modes
+
+Audio normalization is managed as one group in the controller. Only one mode is active at a time, switching modes never stacks filters, and the selected mode is reapplied when the next file loads. Choose a mode from **G → Audio normalization**, or press `F2` to cycle through them.
+
+| Mode | FFmpeg filter | How it works | Best for |
+| :--- | :--- | :--- | :--- |
+| **Loudness** | `loudnorm=I=-16:TP=-3:LRA=4` | Uses EBU R128 loudness measurement to target **−16 LUFS**, caps true peaks at **−3 dBTP**, and reduces loudness variation toward a **4 LU** range. | Mixed sources and dialogue where consistent perceived loudness matters. |
+| **Dynamic** (default) | `dynaudnorm=f=75:g=25:p=0.55` | Dynamically adjusts gain using short **75 ms** frames and a **25-frame** smoothing window. Peak target is **0.55** (~−5.2 dBFS), leaving extra headroom; overall output is more conservative. | General playback with uneven volume; the balanced default. |
+| **Stable volume** | `dynaudnorm=f=150:g=9` | Uses longer **150 ms** frames and **9-frame** smoothing with the default peak target **0.95** (~−0.45 dBFS). Keeps output closer to full scale and sounds louder and steadier, but can lift background noise. | Quiet dialogue or wildly varying volume where consistent loudness is more important than headroom. |
+| **Vocal boost** | `highpass=f=80,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=2500:t=q:w=1.2:g=4,equalizer=f=4500:t=q:w=1.5:g=2,dynaudnorm=f=150:g=9:p=0.8` | Cuts rumble below **80 Hz**, lowers low-mid mud at **250 Hz** by **2 dB**, boosts speech presence at **2.5 kHz** by **4 dB** and **4.5 kHz** by **2 dB**, then normalizes with peak target **0.8** (~−1.9 dBFS). | Speech, lectures, and dialogue that needs clearer vocals. |
+| **Off** | none | Bypasses all normalization filters and preserves the source's original dynamics and loudness relationships. | Music, already well-mastered content, or untouched audio. |
+
+Notes:
+
+- **Loudness** is loudness-based (LUFS), while **Dynamic**, **Stable volume**, and **Vocal boost** use peak-based dynamic normalization (`dynaudnorm`).
+- **Dynamic** and **Stable volume** differ mainly in frame size, smoothing window, and peak target; **Stable volume** is louder and more aggressive.
+- **Vocal boost** adds EQ around the dynamic normalizer to emphasize speech intelligibility.
+- Normalization changes only the audio gain/filter chain; mpv's regular volume control still applies.
 
 ### Speed Panel and Smooth Controls
 
@@ -147,7 +165,7 @@ Subtitles use a YouTube-style caption look configured in `mpv.conf`:
 ### Notes
 
 - Seek previews use a background `mpv` process and temporarily cache images under `/tmp`. They are cleared when mpv exits.
-- The controller's settings panel includes a **Stable volume** switch that adds its own labeled `dynaudnorm` filter. The system-wide `dynaudnorm` in `mpv.conf` remains separate; avoid enabling Stable volume together with Dynamic normalization to prevent stacked `dynaudnorm` filters.
+- Audio normalization is managed as a single group with modes: **Loudness**, **Dynamic** (default), **Stable volume**, **Vocal boost**, and **Off**. Vocal boost uses `highpass`, presence `equalizer` bands, and `dynaudnorm`. The selected mode is reapplied when the next file loads, and changing modes never stacks filters.
 - The controller uses its own red seekbar styling by default. To restore the previous amber accent, add `seekbarFgColor=429CE3` to the controller config.
 - `border=no` keeps the edge-to-edge YouTube-style window with the controller's custom top-right window buttons. Resize with the controller's bottom-right grip or the right/bottom/SE edge resize zones, **Meta + right-drag** over the video, or set `border=yes` to get the native KDE titlebar and resize borders.
 

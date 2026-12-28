@@ -12,7 +12,6 @@ local opts = {
 }
 local layout="mpv-youtube-layout"
 local workerOption=layout.."-worker"
-local normalizer=layout.."-norm"
 local get, num, native = mp.get_property, mp.get_property_number, mp.get_property_native
 local set, cmd, clock = mp.set_property_native, mp.commandv, mp.get_time
 local fmt, min, max, floor, abs = string.format, math.min, math.max, math.floor, math.abs
@@ -180,7 +179,6 @@ paths.camera="m 1 6 l 6 6 8 3 16 3 18 6 23 6 23 21 1 21 m 3 8 l 3 19 21 19 21 8 
 paths.cc=frame.." m 11 10 b 10 6 4 7 4 12 4 17 10 18 11 14 l 9 13 b 8 16 6 15 6 12 6 9 8 8 9 11 m 20 10 b 19 6 13 7 13 12 13 17 19 18 20 14 l 18 13 b 17 16 15 15 15 12 15 9 17 8 18 11"
 local ring="m 12 1 b 27 1 27 23 12 23 -3 23 -3 1 12 1 m 12 3 b 0 3 0 21 12 21 24 21 24 3 12 3"
 paths.info=ring.." m 11 6 l 13 6 13 8 11 8 m 11 10 l 13 10 13 18 11 18"
-paths.sound=ring.." m 6 10 l 8 10 8 14 6 14 m 11 6 l 13 6 13 18 11 18 m 16 9 l 18 9 18 15 16 15"
 local function icon(name,x,y,d,c,a,angle)
     if name=="volume" or name=="muted" then
         icon("speaker",x,y,d,c,a)
@@ -729,6 +727,17 @@ local function copy(value)
     local ok=mp.set_property("clipboard/text",value)
     flash(ok and "Copied to clipboard" or "Clipboard unavailable")
 end
+local function copyTranscript()
+    local lines=native("sub-lines",{})
+    if type(lines)~="table" then lines={} end
+    local out={}
+    for _,line in ipairs(lines) do
+        local text=clean(type(line)=="table" and line.text or line)
+        if text~="" then out[#out+1]=text end
+    end
+    if #out==0 then return flash("No transcript available") end
+    copy(table.concat(out,"\n"))
+end
 local function share(when)
     local path=get("path","")
     if not path:find("://",1,true) then path=mp.command_native({"normalize-path",path}) end
@@ -1266,72 +1275,73 @@ local function scrollBar(x,y,height,offset,visible,total,kind)
         hot.scroll={kind=kind,y=y,h=h,top=pos,range=height-h,count=total-visible}
     end
 end
-local function filterEnabled(name)
-    for _,f in ipairs(native("af",{})) do if f.label==name then return true end end
-    return false
-end
-local function stableVolume()
-    local on=filterEnabled(normalizer)
-    if on then cmd("af","remove","@"..normalizer)
-    elseif not num("aid") then return flash("Select an audio track first")
-    else cmd("af","add","@"..normalizer..":lavfi=[dynaudnorm=f=150:g=9]") end
-    if on==filterEnabled(normalizer) then return flash("Stable volume unavailable") end
-    flash(on and "Stable volume off" or "Stable volume on")
-end
-
 -- Keep the YouTube settings menu in sync with the bundled skipsilence script.
--- Its toggle binding accepts "no-osd" so the controller can show the feedback.
+-- Use its documented "no-osd" script message so only the controller's toast shows.
 local function skipSilenceEnabled()
-    return get("user-data/skipsilence/enabled")==true
+    return native("user-data/skipsilence/enabled")==true
 end
 local function toggleSkipSilence()
+    if s.skipSilenceCheck then return end
     local before=skipSilenceEnabled()
-    cmd("script-binding","skipsilence/toggle","no-osd")
-    local after=skipSilenceEnabled()
-    if after==before then return flash("Skip silence unavailable") end
-    flash(after and "Skip silence on" or "Skip silence off")
+    cmd("script-message-to","skipsilence","toggle","no-osd")
+    -- Messages are dispatched asynchronously, so wait briefly before reading
+    -- the state that skipsilence publishes back to mpv.
+    s.skipSilenceCheck=mp.add_timeout(.06,function()
+        s.skipSilenceCheck=nil
+        local after=skipSilenceEnabled()
+        if after==before then return flash("Skip silence unavailable") end
+        flash(after and "Skip silence on" or "Skip silence off")
+    end)
 end
 
--- Audio normalization cycle for both the settings row and F2. Only known
--- normalization filters are replaced, so skipsilence's detection filter and
--- Stable volume's labeled filter survive a mode change.
+-- Audio normalization is one managed filter group with modes. Changing modes
+-- replaces only known normalization filters, so skipsilence's detection filter
+-- survives, and the selected mode is reapplied when the next file loads.
 local audioNormLabel=layout.."-audionorm"
 local audioNormModes={
-    {name="Loudness",graph="loudnorm=I=-16:TP=-3:LRA=4"},
-    {name="Dynamic",graph="dynaudnorm=f=75:g=25:p=0.55"},
-    {name="Off"},
+    {name="Loudness",graph="loudnorm=I=-16:TP=-3:LRA=4",best="Consistent level across mixed sources"},
+    {name="Dynamic",graph="dynaudnorm=f=75:g=25:p=0.55",best="Balanced everyday default"},
+    {name="Stable volume",graph="dynaudnorm=f=150:g=9",best="Louder, steadier quiet dialogue"},
+    {name="Vocal boost",graph="highpass=f=80,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=2500:t=q:w=1.2:g=4,equalizer=f=4500:t=q:w=1.5:g=2,dynaudnorm=f=150:g=9:p=0.8",best="Clearer speech and dialogue"},
+    {name="Off",best="Original dynamics, no processing"},
 }
+audioNormModes.selected=2
 local function normalizationFilter(f)
-    if f.label==normalizer then return false end
     local graph=f.name=="lavfi" and type(f.params)=="table" and tostring(f.params.graph or "") or ""
     return graph:find("loudnorm",1,true)~=nil or graph:find("dynaudnorm",1,true)~=nil
         or f.name=="loudnorm" or f.name=="dynaudnorm"
 end
 local function audioNormalizationMode()
-    local loud,dyn=false,false
+    local found=0
     for _,f in ipairs(native("af",{})) do
         if normalizationFilter(f) then
             local graph=f.name=="lavfi" and type(f.params)=="table" and tostring(f.params.graph or "") or ""
-            if graph:find("loudnorm",1,true) or f.name=="loudnorm" then loud=true end
-            if graph:find("dynaudnorm",1,true) or f.name=="dynaudnorm" then dyn=true end
+            if graph:find("loudnorm",1,true) or f.name=="loudnorm" then return 1 end
+            if graph:find("dynaudnorm",1,true) or f.name=="dynaudnorm" then
+                if graph:find("equalizer",1,true) or graph:find("highpass",1,true) then found=4
+                elseif graph:find("f=150",1,true) and graph:find("g=9",1,true) then found=3
+                elseif found==0 then found=2 end
+            end
         end
     end
-    return loud and 1 or dyn and 2 or 3
+    return found~=0 and found or #audioNormModes
 end
 local function applyAudioNormalization(index)
     local mode=audioNormModes[index]
-    local kept={}
+    local kept,changed={},false
     for _,f in ipairs(native("af",{})) do
-        if not normalizationFilter(f) then kept[#kept+1]=f end
+        if normalizationFilter(f) then changed=true else kept[#kept+1]=f end
     end
     if mode.graph then
         kept[#kept+1]={name="lavfi",label=audioNormLabel,enabled=true,params={graph=mode.graph}}
+        changed=true
     end
-    if not mp.set_property_native("af",kept) then return false end
+    if changed and not mp.set_property_native("af",kept) then return false end
     return audioNormalizationMode()==index
 end
 local function setAudioNormalization(index)
     if not applyAudioNormalization(index) then return flash("Audio normalization unavailable") end
+    audioNormModes.selected=index
     local mode=audioNormModes[index]
     flash(mode.name=="Off" and "Audio normalization off" or "Audio normalization: "..mode.name)
 end
@@ -1389,6 +1399,7 @@ local function menuRows()
         once(web and "Copy video URL" or "Copy file path","share","share")
         once(web and "Copy URL at current time" or "Copy path with timestamp","share","copytime")
         once("Save screenshot","camera","shot")
+        once("Copy transcript","text","copytranscript",copyTranscript)
         once("Copy debug info","list",nil,function()
             local out={}
             for _,row in ipairs(statsRows()) do out[#out+1]=row[1]..": "..row[2] end
@@ -1404,7 +1415,6 @@ local function menuRows()
             end
         end
         add("Skip silence","speed",toggleSkipSilence,nil,skipSilenceEnabled())
-        add("Stable volume","sound",stableVolume,nil,filterEnabled(normalizer))
         go("Audio normalization","wave","audionorm",audioNormalizationName())
         add("Volume boost","volume",boost,nil,s.previousMax~=nil)
         go("Audio track","speaker","audio",current.audio)
@@ -1436,6 +1446,7 @@ local function menuRows()
         local active=audioNormalizationMode()
         for i,mode in ipairs(audioNormModes) do
             choice(mode.name,i==active,function() setAudioNormalization(i) end)
+            rows[#rows].detail=mode.best
         end
     else
         local sub=m=="sub"
@@ -1539,7 +1550,7 @@ local function drawMenu(dt)
     local rh=context and 40 or 48
     local top=heading and 53 or 8
     local count=clamp(floor((H-top-85)/rh),1,#rows)
-    local w=min(W-24,context and 324 or s.menu=="video" and 262 or s.menu=="settings" and 342 or 306)
+    local w=min(W-24,context and 324 or s.menu=="video" and 262 or s.menu=="settings" and 342 or s.menu=="audionorm" and 360 or 306)
     local h=count*rh+top+8
     local x=clamp(s.menuX or W-12-w,12,W-w-12)
     local y=clamp(s.menuY or H-62-h,8,H-h-62)
@@ -1571,6 +1582,10 @@ local function drawMenu(dt)
         if s.menu=="video" then
             qualityLabel(x+44,cy-(r.detail and 8 or 0),r.name,r.badge,false,false,w-84)
             if r.detail then label(x+44,cy+9,fit(r.detail,12,w-68),12,4,false,white,.76) end
+        elseif r.detail then
+            local tx=x+(s.menu=="settings" and 64 or 48)
+            label(tx,cy-8,fit(r.name,14,w-64),14,4)
+            label(tx,cy+10,fit(r.detail,11.5,w-64),11.5,4,false,white,.72)
         else
             label(x+(s.menu=="settings" and 64 or 48),cy,text,14,4)
         end
@@ -1971,19 +1986,25 @@ local function drawControls(dt)
         dot(s.slider+length*value,y,6*s.vol,white)
         region("volume",s.slider,y-20,ext,40,nil,round(level).."%","volume")
     end
-    local right={"full"}
-    if not fs and W>=680 then right[#right+1]="theater" end
-    right[#right+1]="pip"
-    right[#right+1]="settings"
-    right[#right+1]="speed"
-    if W>420 then right[#right+1]="cc" end
+    -- Visual order, left to right: content actions, playback toggles,
+    -- speed/settings, then window controls.
+    local right={}
     if W>565 then right[#right+1]="auto" end
+    if W>660 then right[#right+1]="shot" end
+    if W>620 then right[#right+1]="chapters" end
+    if W>420 then right[#right+1]="cc" end
+    right[#right+1]="speed"
+    right[#right+1]="settings"
+    right[#right+1]="pip"
+    if not fs and W>=680 then right[#right+1]="theater" end
+    right[#right+1]="full"
+    if W>=820 then right[#right+1]="context" end
     -- Keep 28 units at both ends, including when the 38-wide toggle is first.
     local first=W-40-48*(#right-1)
     local left=first-28
     box(left,y-20,W-left-12,40,20,black,pillOpacity)
     for i,id in ipairs(right) do
-        local cx=W-40-(i-1)*48
+        local cx=first+48*(i-1)
         if id=="speed" then
             local val=num("speed",1)
             local hover=region("speed",cx-20,y-20,40,40,function() toggleMenu("speed") end,
@@ -1999,11 +2020,12 @@ local function drawControls(dt)
             label(cx,y,text,size,5,true)
             if abs(val-1)>.001 then box(cx-10,y+12,20,2,1,red) end
         else
-            local ico=({full=fs and "exit" or "full",settings="gear"})[id] or id
+            local ico=({full=fs and "exit" or "full",settings="gear",chapters="list",shot="camera",context="more"})[id] or id
             local tip=({full=fs and "Exit full screen" or "Full screen",settings="Settings",
                 pip=miniplayerActive() and "Exit miniplayer" or "Miniplayer",
                 theater=native("window-maximized") and "Exit theater mode" or "Theater mode",
-                cc="Subtitles/CC",auto="Autoplay is "..(get("keep-open")=="always" and "off" or "on")})[id]
+                cc="Subtitles/CC",auto="Autoplay is "..(get("keep-open")=="always" and "off" or "on"),
+                chapters="In this video",shot="Save screenshot",context="More options"})[id]
             button(id,ico,cx,y,40,tip,nil,nil,dt)
             if id=="settings" and num("height",0)>=720 then
                 box(cx+6,y-12,14,9,2,red)
@@ -2037,17 +2059,6 @@ local function drawControls(dt)
     if x<mid-20 and mid+20<left then
         dot(mid,y,20,black,.27)
         button("playlist","up",mid,y,38,"More videos")
-    end
-    if not s.menu and s.seek<.2 and H>=325 then
-        local tools={{"shot","camera","Save screenshot"},{"transcript","text","Transcript"},
-            {"chapters","list","In this video"},{"context","more","More options"}}
-        local cx=W-40
-        box(W-12-(#tools*48+8),H-120,#tools*48+8,40,20,black,pillOpacity)
-        for j=#tools,1,-1 do
-            local t=tools[j]
-            button(t[1],t[2],cx,H-100,38,t[3])
-            cx=cx-48
-        end
     end
     if wc and not native("window-maximized") then
         local resizing=s.drag and s.drag.id and s.drag.id:match("^resize")
@@ -2084,10 +2095,7 @@ local function drawTooltip()
     local width=w+kw+20
     local x=clamp(hot.x+hot.w/2-width/2,6,W-width-6)
     local y=hot.y<45 and hot.y+hot.h+20 or hot.y-21
-    if hot.y>=H-49 then
-        y=H-83
-        if H>=325 and x+width>W-356 and not s.menu then y=H-141 end
-    end
+    if hot.y>=H-49 then y=H-83 end
     if s.menu and key then y=clamp(y,20,H-20) end
     box(x,y-14,width,28,7,black,.62)
     label(x+8,y,text,13,4,true)
@@ -2526,6 +2534,7 @@ local function cleanup(keepCovers)
 end
 mp.register_event("file-loaded",function()
     s.loaded=true
+    applyAudioNormalization(audioNormModes.selected)
     local sid=num("sid")
     if sid and get("file-local-options/sid")=="auto" then
         local preferred=dialogueTrack(native("track-list",{}),sid)
@@ -2564,6 +2573,7 @@ mp.register_script_message("osc-playlist",run("playlist"))
 mp.register_script_message("osc-tracklist",run("settings"))
 mp.register_script_message("osc-stats",run("stats"))
 mp.register_script_message("osc-audio-normalization-cycle",cycleAudioNormalization)
+mp.register_script_message("osc-toggle-skip-silence",toggleSkipSilence)
 mp.register_script_message("osc-skip",function(value)
     local delta=tonumber(value)
     if delta and delta~=0 then skip(delta) end

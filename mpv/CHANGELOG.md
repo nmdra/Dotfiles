@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Smooth menu transitions, animated switches, loading dots, and eased panel scrolling
 - Borderless window mode with controller resize grip and right, bottom, and corner resize zones
 - Dedicated playback speed button, speed panel, and toasts for `[`/`]`, `Ctrl+[`/`Ctrl+]`, and the speed slider
-- Settings menu rows for Skip silence, Stable volume, Audio normalization, Volume boost, Audio track, Subtitles/CC, and Quality
-- Audio normalization cycle with `F2` and a settings submenu
+- Settings menu rows for Skip silence, Audio normalization, Volume boost, Audio track, Subtitles/CC, and Quality
+- Audio normalization cycle with `F2` and a settings submenu, with one-line best-for hints under each mode
 - Stats for nerds panel via `Shift+i` with video, audio, cache, and playback information
 - YouTube-style seek feedback overlay with double chevrons and accumulated seconds for 5, 10, and 30 second seeks
 - KWin PiP integration and YouTube-style toasts for Night Color and PiP status
@@ -27,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `mpv.conf` for borderless playback, subtitle styling, rendering, and dynamic audio normalization
 - Kept existing keyboard bindings and bundled scripts active while replacing the OSC
 - Preserved KWin PiP as the only Miniplayer implementation
+- Moved Copy transcript to the More options menu and moved Save screenshot and In this video into the main control bar
+- Removed the floating controller toolbar above the main control bar
 - Improved controller maintainability by consolidating speed handling and removing obsolete branches
+- Treated audio normalization as one managed group with modes (Loudness, Dynamic, Stable volume, Vocal boost, Off) and moved the default filter out of `mpv.conf`
 
 ### Removed
 - Retired ModernZ and Thumbfast from active configuration, with backups kept outside the active config
@@ -39,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fixed Stats for nerds freezing the overlay when `file-size`, `video-bitrate`, or `audio-bitrate` is unavailable
+- Fixed Skip silence falsely reporting unavailable, showing a stale off state after toggling, or displaying both the old script OSD and the controller toast at once
 - Fixed rapid same-direction seek accumulation so displayed seconds match the actual seek target
 - Fixed caption lifting so captions glide instead of jumping when controls appear or hide
 - Fixed the playback speed label overlapping neighboring controls
