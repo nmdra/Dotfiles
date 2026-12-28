@@ -63,6 +63,14 @@ local function toggle_night_color()
     return result ~= nil
 end
 
+local function notify(text)
+    if mp.get_property_native("user-data/youtube_layout/ready") == true then
+        mp.commandv("script-message-to", "mpv_youtube_layout", "osc-message", text)
+    else
+        mp.osd_message(text)
+    end
+end
+
 local function is_audio_file()
     local track_list = mp.get_property_native("track-list")
     if not track_list then
@@ -86,7 +94,7 @@ local function restore_night_color()
     end
     if toggle_night_color() then
         night_color_script_disabled = false
-        mp.osd_message("Night color restored")
+        notify("Night color restored")
     end
 end
 
@@ -96,7 +104,7 @@ local function disable_night_color_for_video()
     end
     if is_night_color_enabled() and toggle_night_color() then
         night_color_script_disabled = true
-        mp.osd_message("Night color disabled for video playback")
+        notify("Night color disabled for video playback")
     end
 end
 

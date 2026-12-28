@@ -213,7 +213,10 @@ end
 local sync
 
 local function notify(text, duration)
-    if o.show_messages then
+    if not o.show_messages then return end
+    if mp.get_property_native("user-data/youtube_layout/ready") == true then
+        mp.commandv("script-message-to", "mpv_youtube_layout", "osc-message", text)
+    else
         mp.osd_message(text, duration or 1.5)
     end
 end

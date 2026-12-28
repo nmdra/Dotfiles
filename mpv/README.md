@@ -1,19 +1,23 @@
 # 🎬 mpv Configuration Guide
 
-A modernized, high-performance mpv setup featuring **ModernZ**, high-quality rendering, and a curated set of functional scripts.
+A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rendering, and a curated set of Lua scripts.
 
 ## 🚀 Highlights
 
 - **Core Engine:** Uses `vo=gpu-next` and `gpu-hq` for superior visual fidelity.
-- **OSC Replacement:** [ModernZ](https://github.com/Samillion/ModernZ) provides a sleek, modern UI with hover thumbnails.
-- **Hardware Decoding:** Optimized with `hwdec=auto-copy-safe` and silent fallback handling.
-- **Audio:** Intelligent dynamic normalization (`dynaudnorm`) enabled by default.
+- **Controls:** [mpv YouTube Layout](https://github.com/Camren584/mpv-youtube-layout) provides YouTube-style controls, a slide-up playlist, a speed slider, and settings panels.
+- **Seek Previews:** Built into the controller, with local seekbar thumbnails and playlist covers. Thumbfast is no longer used.
+- **Miniplayer:** Provided by `kwin-pip.lua` on KDE Plasma Wayland.
+- **Hardware Decoding:** Optimized with `hwdec=auto-copy-safe`.
+- **Audio:** Dynamic normalization (`dynaudnorm`) enabled by default.
+- **Script Shortcuts Preserved:** The controller runs with `shortcuts=no`, so existing keyboard bindings and script hotkeys remain active.
 
 ---
 
 ## ⌨️ Essential Keybindings
 
 ### **Playback & Navigation**
+
 | Key | Action |
 | :--- | :--- |
 | `SPACE` | Toggle Pause |
@@ -23,8 +27,10 @@ A modernized, high-performance mpv setup featuring **ModernZ**, high-quality ren
 | `[` / `]` | Adjust Speed (±0.25) |
 | `{` / `}` | Reset Speed to 1.0 |
 | `q` | Quit and Save Position |
+| `Shift+q` | Quit without Saving Position |
 
 ### **Seeking**
+
 | Key | Interval |
 | :--- | :--- |
 | `LEFT` / `RIGHT` | 5 Seconds |
@@ -33,51 +39,123 @@ A modernized, high-performance mpv setup featuring **ModernZ**, high-quality ren
 | `Ctrl + UP/DOWN` | Subtitle Seek (Prev/Next Sub) |
 
 ### **UI & Scripts**
+
 | Key | Script / Feature |
 | :--- | :--- |
-| `v` | **ModernZ:** Cycle UI Visibility |
-| `w` | **ModernZ:** Toggle Persistent Progress Bar |
-| `x` | **ModernZ:** Temporarily Show OSC |
-| `SHIFT + ENTER` / `ENTER` | **Playlist Manager:** Open Visual Playlist |
-| `F` / `Ctrl + f` | **Quality Menu:** Change Video Quality (YouTube, etc.) |
-| `Alt + f` | **Quality Menu:** Change Audio Quality |
-| `F11` | **Skip Silence:** Toggle Auto-Skip Silent Parts |
-| `t` | **Seek To:** Input Absolute Timestamp |
-| `F5` / `Ctrl + r` | **Reload:** Reload stuck streams |
-| `PGUP` / `PGDWN` | **Better Chapters:** Next/Prev Chapter (cross-file) |
-| `Ctrl + t` | **PiP / Always on Top:** Toggle Picture-in-Picture (KDE Wayland via `kwin-pip`) |
-| `Ctrl + p` | **PiP only:** Dedicated `kwin_pip/toggle` binding (script option `key=`) |
+| `v` | **YouTube Layout:** Open/close More videos playlist |
+| `G` | **YouTube Layout:** Open playback settings |
+| `H` | **YouTube Layout:** Open chapters panel |
+| `x` | **YouTube Layout:** Reveal controls |
+| `Shift+i` | **YouTube Layout:** Stats for nerds (full video, stream, codec, cache, and playback info) |
+| `i` | **KWin PiP:** Toggle floating miniplayer (KDE Wayland) |
+| `Ctrl+p` | **KWin PiP:** Dedicated toggle (`kwin_pip/toggle`) |
+| `Ctrl+t` | **KWin PiP / Always on Top:** Toggle pinned miniplayer |
+
+The main control bar also has a **Miniplayer** button on the right side; it toggles KWin PiP and shows a red indicator while active.
+| `Shift+ENTER` | **Playlist Manager:** Visual playlist with sort/remove/save |
+| `ENTER` | **Playlist Manager:** Open visual playlist |
+| `F` / `Ctrl+f` | **Quality Menu:** Change video quality (YouTube, etc.) |
+| `Alt+f` | **Quality Menu:** Change audio quality |
+| `F11` | **Skip Silence:** Toggle auto-skip silent parts |
+| `t` | **Seek To:** Input absolute timestamp |
+| `F5` / `Ctrl+r` | **Reload:** Reload stuck streams |
+| `PGUP` / `PGDWN` | **Better Chapters:** Next/Prev chapter |
 
 ### **Video & Audio Filters**
+
 | Key | Action |
 | :--- | :--- |
 | `b` | Toggle Debanding |
 | `B` | Cycle Deband Strength (Light/Med/Heavy) |
-| `F2` | Cycle Audio Normalization (Loudnorm/Dynaudnorm/Off) |
-| `Ctrl + Alt + r` | Rotate Video (90/180/270/0) |
+| `F2` | Cycle Audio Normalization (Loudness / Dynamic / Off) |
+| `Ctrl+Alt+r` | Rotate Video (90/180/270/0) |
 
 ---
 
 ## 🛠 Active Scripts
 
-1.  **ModernZ:** The primary On-Screen Controller.
-2.  **Thumbfast:** Provides hover thumbnails on the seekbar.
-3.  **Playlist Manager:** Manage your queue with a visual menu.
-4.  **Skip Silence:** Automatically fast-forwards through silence (ideal for lectures/talks).
-5.  **Quality Menu:** On-the-fly quality switching for web streams.
-6.  **Better Chapters:** Seamless chapter navigation that can jump between files.
-7.  **Reload:** Automatically fixes streams that stop buffering.
-8.  **Night Color:** Disables KDE Night Light during video playback and restores it on pause/stop.
-9.  **Audio Visualizer:** Visualizes audio for music files.
-10. **Autoload:** Automatically loads neighboring files into the playlist.
-11. **Seek To:** Jump to an absolute timestamp with the `t` key.
-12. **KWin PiP (`kwin-pip`):** Picture-in-Picture / always-on-top on KDE Plasma 6 Wayland. It watches mpv's `ontop` property (`Ctrl + t`, `T`, or ModernZ pin) and asks KWin to keep the window above others, show it on all desktops, hide it from the taskbar and Alt+Tab, and shrink it into a screen corner at the video's aspect ratio. While pinned it removes the window border and restores everything on unpin. Also provides `Ctrl + p` / `script-binding kwin_pip/toggle`, script messages `script-message-to kwin_pip on|off|toggle`, and exposes state as `user-data/pip/on`. Shows OSD feedback and errors on failure. Config: `script-opts/kwin-pip.conf`. (On X11, mpv's native `ontop` is used.)
+1. **mpv YouTube Layout** (`scripts/mpv-youtube-layout.lua`) — Primary on-screen controller. Provides YouTube-style controls, built-in seek previews, playlist covers, speed and volume sliders, chapters, settings, stats, and the More videos panel. Pinned to commit `4348133`.
+2. **Playlist Manager** — Sorts, shuffles, removes, and saves playlists.
+3. **Quality Menu** — On-the-fly yt-dlp format switching for web streams. The controller's own Quality menu only switches tracks already loaded by mpv.
+4. **Skip Silence** — Fast-forwards through silence.
+5. **Better Chapters** — Chapter navigation across files.
+6. **Reload** — Reloads streams that stop buffering.
+7. **Night Color** — Disables KDE Night Light during video playback and restores it on pause/stop; status messages use the controller's YouTube-style toast.
+8. **Audio Visualizer** — Visualizes audio for music files.
+9. **Autoload** — Automatically adds neighboring files to the playlist; they appear in the controller's More videos panel.
+10. **Seek To** — Jump to an absolute timestamp with `t`.
+11. **KWin PiP (`kwin-pip`)** — Picture-in-picture / always-on-top on KDE Plasma 6 Wayland. It watches mpv's `ontop` property (`Ctrl+t`, `Ctrl+p`, the `i` key, or the main control bar's Miniplayer button) and asks KWin to keep the window above others, show it on all desktops, hide it from the taskbar and Alt+Tab list, and shrink it into a screen corner at the video's aspect ratio. Status toasts use the YouTube-style controller overlay. Config: `script-opts/kwin-pip.conf`.
+
+### Retired Scripts
+
+**ModernZ** and **Thumbfast** were replaced by the controller and its built-in seek previews. Their scripts and configs were moved to `~/.config/mpv-backups/20261228-093008/` and are no longer loaded.
+
+---
+
+## ⚙️ Controller Configuration
+
+`script-opts/mpv-youtube-layout.conf`:
+
+```ini
+shortcuts=no
+showPictureInPictureButton=no
+font=Manrope
+thumbnails=yes
+preloadThumbnails=yes
+thumbnailSize=360
+networkPreviews=no
+```
+
+- `shortcuts=no`: keeps `input.conf` and script keyboard bindings in charge. Mouse controls on the video and timeline remain active.
+- `showPictureInPictureButton=no`: hides the controller's legacy floating PiP button; KWin PiP is used instead. The main control bar's Miniplayer button toggles KWin PiP.
+- `thumbnails=yes`: enables the built-in seekbar previews and playlist covers.
+- `networkPreviews=no`: remote/YouTube previews are off, matching the previous Thumbfast setup. Only local previews are used.
+
+### Playback Settings Panel (`G`)
+
+The controller's settings menu includes YouTube-style toggles and cycles:
+
+- **Skip silence** — toggles the bundled Skip Silence script and reflects its enabled state.
+- **Stable volume** — adds or removes the controller's labeled `dynaudnorm` filter.
+- **Audio normalization** — opens a dropdown submenu like **Audio track**, with checkmarked choices for **Loudness** (`loudnorm`), **Dynamic** (`dynaudnorm`), and **Off**. The current mode is shown on the row; `F2` still cycles the same setting.
+- Audio normalization only replaces known normalization filters, so the Skip Silence detection filter and Stable volume's separate filter are preserved when changing modes.
+- **Stats for nerds** is available with `Shift+i` (and from the More options menu). The redundant top-right button was removed.
+
+## 💬 Subtitle Style
+
+Subtitles use a YouTube-style caption look configured in `mpv.conf`:
+
+- **Font:** `Noto Sans Medium`, 36 px at 720p, scaling with window height.
+- **Color:** white text in a 75% opaque black box (`#BF000000`), with 5 px padding and no outline.
+- **Placement:** centered at the bottom with 36 px bottom margin and 80 px side margins; long lines wrap into balanced lines.
+- **Controls:** the controller lifts captions above the timeline while its controls are visible.
+- **ASS subtitles:** `sub-ass-override=force` normalizes styled ASS subtitles to the same look. If you watch heavily typeset ASS/anime and want its original positioning and effects, change it to `scale`.
+
+### Notes
+
+- Seek previews use a background `mpv` process and temporarily cache images under `/tmp`. They are cleared when mpv exits.
+- The controller's settings panel includes a **Stable volume** switch that adds its own labeled `dynaudnorm` filter. The system-wide `dynaudnorm` in `mpv.conf` remains separate; avoid enabling Stable volume together with Dynamic normalization to prevent stacked `dynaudnorm` filters.
+- The controller uses its own red seekbar styling by default. To restore the previous amber accent, add `seekbarFgColor=429CE3` to the controller config.
+- `border=no` keeps the edge-to-edge YouTube-style window with the controller's custom top-right window buttons. Because KDE Wayland has no frame edges to drag in this mode, resize with **Meta + right-drag** over the video (or set `border=yes` to get the native KDE titlebar and resize borders).
 
 ---
 
 ## 📁 Directory Structure
-- `mpv.conf`: Main performance and player settings.
+
+- `mpv.conf`: Main rendering, playback, and script-engine settings.
 - `input.conf`: All custom keybindings listed above.
 - `scripts/`: Lua scripts for extended functionality.
-- `script-opts/`: Individual configuration files for scripts.
-- `fonts/`: Icon font required for ModernZ.
+- `script-opts/`: Per-script configuration files.
+- `fonts/`: Font assets.
+
+Backups of the previous setup are stored outside the active config in `~/.config/mpv-backups/`.
+
+---
+
+## Credits
+
+- **mpv YouTube Layout** by [Camren584](https://github.com/Camren584/mpv-youtube-layout) — YouTube-style controller with built-in seek previews and playlist covers. This setup uses commit `4348133`; newer versions are available on the [releases page](https://github.com/Camren584/mpv-youtube-layout/releases/latest).
+- **mpv-osc-tethys** by [Zren](https://github.com/Zren/mpv-osc-tethys) — the upstream project that mpv YouTube Layout is forked from.
+- **ModernZ** by [Samillion](https://github.com/Samillion/ModernZ) — previous OSC, retained in the backup.
+- **Thumbfast** by [po5](https://github.com/po5/thumbfast) — previous seek-thumbnail script, replaced by the controller's built-in previews.
+- Thanks to the authors of Playlist Manager, Quality Menu, Skip Silence, Better Chapters, Reload, Seek To, Autoload, Night Color, Audio Visualizer, and KWin PiP, plus the [mpv](https://mpv.io) project.
