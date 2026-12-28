@@ -24,7 +24,8 @@ A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rend
 | `f` | Toggle Fullscreen |
 | `m` | Mute/Unmute |
 | `UP` / `DOWN` | Adjust Volume |
-| `[` / `]` | Adjust Speed (±0.25) |
+| `[` / `]` | Adjust Speed (±0.25, with toast) |
+| `Ctrl + [` / `Ctrl + ]` | Fine Speed Adjust (±0.05) |
 | `{` / `}` | Reset Speed to 1.0 |
 | `q` | Quit and Save Position |
 | `Shift+q` | Quit without Saving Position |
@@ -38,6 +39,8 @@ A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rend
 | `Shift + UP/DOWN` | 30 Seconds |
 | `Ctrl + UP/DOWN` | Subtitle Seek (Prev/Next Sub) |
 
+Seeking shows a YouTube-style overlay with double chevrons and the amount moved (`5 seconds`, `10 seconds`, `30 seconds`), fades out after release, and accumulates repeated presses in the same direction. A small red pill on the timeline marks the seek position.
+
 ### **UI & Scripts**
 
 | Key | Script / Feature |
@@ -50,8 +53,6 @@ A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rend
 | `i` | **KWin PiP:** Toggle floating miniplayer (KDE Wayland) |
 | `Ctrl+p` | **KWin PiP:** Dedicated toggle (`kwin_pip/toggle`) |
 | `Ctrl+t` | **KWin PiP / Always on Top:** Toggle pinned miniplayer |
-
-The main control bar also has a **Miniplayer** button on the right side; it toggles KWin PiP and shows a red indicator while active.
 | `Shift+ENTER` | **Playlist Manager:** Visual playlist with sort/remove/save |
 | `ENTER` | **Playlist Manager:** Open visual playlist |
 | `F` / `Ctrl+f` | **Quality Menu:** Change video quality (YouTube, etc.) |
@@ -60,6 +61,8 @@ The main control bar also has a **Miniplayer** button on the right side; it togg
 | `t` | **Seek To:** Input absolute timestamp |
 | `F5` / `Ctrl+r` | **Reload:** Reload stuck streams |
 | `PGUP` / `PGDWN` | **Better Chapters:** Next/Prev chapter |
+
+The main control bar also has a **Miniplayer** button on the right side; it toggles KWin PiP and shows a red indicator while active. The **speed button** beside it displays the current speed (`1×`, `1.25×`, etc.) and opens the dedicated speed panel with its slider, ± buttons, and presets. `[`/`]` show a `Playback speed` toast; a red underline marks non-1× speeds.
 
 ### **Video & Audio Filters**
 
@@ -98,18 +101,18 @@ The main control bar also has a **Miniplayer** button on the right side; it togg
 
 ```ini
 shortcuts=no
-showPictureInPictureButton=no
 font=Manrope
 thumbnails=yes
 preloadThumbnails=yes
 thumbnailSize=360
-networkPreviews=no
 ```
 
 - `shortcuts=no`: keeps `input.conf` and script keyboard bindings in charge. Mouse controls on the video and timeline remain active.
-- `showPictureInPictureButton=no`: hides the controller's legacy floating PiP button; KWin PiP is used instead. The main control bar's Miniplayer button toggles KWin PiP.
-- `thumbnails=yes`: enables the built-in seekbar previews and playlist covers.
-- `networkPreviews=no`: remote/YouTube previews are off, matching the previous Thumbfast setup. Only local previews are used.
+- `thumbnails=yes`: enables the built-in local seekbar previews and playlist covers.
+- `preloadThumbnails=yes`: preloads thumbnails around the timeline and in the playlist.
+- `thumbnailSize=360`: thumbnail cache width in pixels.
+- The controller uses **KWin PiP** exclusively; its legacy built-in PiP code and floating PiP button were removed. The main control bar's Miniplayer button toggles KWin PiP.
+- Preview decoding is local-only; remote URL previews were removed from the controller.
 
 ### Playback Settings Panel (`G`)
 
@@ -118,8 +121,18 @@ The controller's settings menu includes YouTube-style toggles and cycles:
 - **Skip silence** — toggles the bundled Skip Silence script and reflects its enabled state.
 - **Stable volume** — adds or removes the controller's labeled `dynaudnorm` filter.
 - **Audio normalization** — opens a dropdown submenu like **Audio track**, with checkmarked choices for **Loudness** (`loudnorm`), **Dynamic** (`dynaudnorm`), and **Off**. The current mode is shown on the row; `F2` still cycles the same setting.
+- **Volume boost** — unlocks the volume slider up to 200%.
+- **Audio track**, **Subtitles/CC**, and **Quality** — open their own selection submenus with the current choice shown on the right.
 - Audio normalization only replaces known normalization filters, so the Skip Silence detection filter and Stable volume's separate filter are preserved when changing modes.
+- Miniplayer, Sleep timer, and Playback speed are intentionally not in this menu; PiP lives on the main Miniplayer button and `i`/`Ctrl+p`, while speed has its own button and panel.
 - **Stats for nerds** is available with `Shift+i` (and from the More options menu). The redundant top-right button was removed.
+
+### Speed Panel and Smooth Controls
+
+- The right-side speed button opens the standalone **Playback speed** panel; Back/Enter closes it. It is detached from the settings submenus and closes via `menu(nil)`.
+- Menu pages slide/fade over `0.17s` (settings ↔ submenus), switches animate smoothly, loading dots pulse, and menu/panel scrollbars use eased motion.
+- The chapters/timeline/transcript side panel scrolls with fractional rows clipped to the content area, so wheel and scrollbar scrolling glide instead of stepping.
+- The speed button text is scaled to match the toolbar icon weight (shrinking only for long values such as `1.25×`).
 
 ## 💬 Subtitle Style
 
@@ -128,7 +141,7 @@ Subtitles use a YouTube-style caption look configured in `mpv.conf`:
 - **Font:** `Noto Sans Medium`, 36 px at 720p, scaling with window height.
 - **Color:** white text in a 75% opaque black box (`#BF000000`), with 5 px padding and no outline.
 - **Placement:** centered at the bottom with 36 px bottom margin and 80 px side margins; long lines wrap into balanced lines.
-- **Controls:** the controller lifts captions above the timeline while its controls are visible.
+- **Controls:** the controller smoothly lifts captions above the timeline while its controls are visible (gliding back down when they hide).
 - **ASS subtitles:** `sub-ass-override=force` normalizes styled ASS subtitles to the same look. If you watch heavily typeset ASS/anime and want its original positioning and effects, change it to `scale`.
 
 ### Notes
@@ -136,7 +149,7 @@ Subtitles use a YouTube-style caption look configured in `mpv.conf`:
 - Seek previews use a background `mpv` process and temporarily cache images under `/tmp`. They are cleared when mpv exits.
 - The controller's settings panel includes a **Stable volume** switch that adds its own labeled `dynaudnorm` filter. The system-wide `dynaudnorm` in `mpv.conf` remains separate; avoid enabling Stable volume together with Dynamic normalization to prevent stacked `dynaudnorm` filters.
 - The controller uses its own red seekbar styling by default. To restore the previous amber accent, add `seekbarFgColor=429CE3` to the controller config.
-- `border=no` keeps the edge-to-edge YouTube-style window with the controller's custom top-right window buttons. Because KDE Wayland has no frame edges to drag in this mode, resize with **Meta + right-drag** over the video (or set `border=yes` to get the native KDE titlebar and resize borders).
+- `border=no` keeps the edge-to-edge YouTube-style window with the controller's custom top-right window buttons. Resize with the controller's bottom-right grip or the right/bottom/SE edge resize zones, **Meta + right-drag** over the video, or set `border=yes` to get the native KDE titlebar and resize borders.
 
 ---
 

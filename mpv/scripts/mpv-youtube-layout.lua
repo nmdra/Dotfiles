@@ -6,9 +6,7 @@ local assdraw = require "mp.assdraw"
 local opts = {
     scale = 1, hideDelay = 2.6, pauseHideDelay = 3, skipBy = 5, skipByMore = 10, volumeStep = 5,
     showShortcutTooltip = true, showChapterTooltip = true, thumbnails = true, preloadThumbnails = true,
-    thumbnailSize = 360, networkPreviews = false, showPictureInPictureButton = true,
-    playlistScrollStep = .21,
-    pipGeometry = "30%+-18+-18", pipAllWorkspaces = true, shortcuts = true,
+    thumbnailSize = 360, playlistScrollStep = .21, shortcuts = true,
     font = "Arial", seekbarFgColor = "3300FF",
     preferEnglishDialogue = true, repairClosedCaptions = true,
 }
@@ -158,6 +156,8 @@ local paths={
     up="m 3 15 l 12 6 21 15 19 17 12 10 5 17",
     right="m 8 4 l 10 2 20 12 10 22 8 20 16 12",
     back="m 16 4 l 14 2 4 12 14 22 16 20 8 12",
+    ff="m 2 4 l 11 12 2 20 4 22 15 12 4 2 m 11 4 l 20 12 11 20 13 22 24 12 13 2",
+    rewind="m 22 4 l 13 12 22 20 20 22 9 12 20 2 m 13 4 l 4 12 13 20 11 22 0 12 11 2",
     full="m 2 2 l 11 2 11 4 6 4 11 9 9 11 4 6 4 11 2 11 m 22 22 l 13 22 13 20 18 20 13 15 15 13 20 18 20 13 22 13",
     down="m 3 9 l 5 7 12 14 19 7 21 9 12 18",
     exit="m 2 3 l 3 2 9 7 9 4 11 4 11 11 4 11 4 9 7 9 m 22 21 l 21 22 15 17 15 20 13 20 13 13 20 13 20 15 17 15",
@@ -167,7 +167,6 @@ local paths={
     list="m 2 4 l 21 4 21 6 2 6 m 2 11 l 13 11 13 13 2 13 m 2 18 l 13 18 13 20 2 20 m 16 10 l 23 15 16 20",
     share="m 1 21 b 2 12 5 7 12 7 l 12 1 24 11 12 22 12 16 b 6 16 4 19 1 21 m 4 17 b 7 14 10 14 14 14 l 14 18 21 11 14 5 14 9 b 9 9 6 11 4 17",
     text="m 1 4 l 23 4 23 19 13 19 8 23 8 19 1 19 m 3 6 l 3 17 10 17 10 19 12 17 21 17 21 6 m 6 9 l 18 9 18 11 6 11 m 6 13 l 14 13 14 15 6 15",
-    moon="m 12 1 b 6 1 1 6 1 12 1 18 6 23 12 23 17 23 20 20 22 16 l 21 15 b 14 16 10 9 13 2 l 12 1 m 10 3 b 8 11 13 16 19 17 17 20 15 21 12 21 7 21 3 17 3 12 3 8 6 4 10 3 m 16 2 l 20 5 19 6 15 4 m 22 8 l 23 13 21 13 20 9",
     speed="m 18 3 l 17 5 b 11 1 3 5 3 12 3 17 7 21 12 21 18 21 22 16 21 10 l 23 10 b 24 17 19 23 12 23 6 23 1 18 1 12 1 3 11 -2 18 3 m 11 10 l 21 5 22 6 14 14 b 11 16 8 12 11 10",
     quality="m 1 6 l 5 6 b 6 2 12 2 13 6 l 23 6 23 8 13 8 b 12 12 6 12 5 8 l 1 8 m 9 5 b 6 5 6 9 9 9 12 9 12 5 9 5 m 1 16 l 11 16 b 12 12 18 12 19 16 l 23 16 23 18 19 18 b 18 22 12 22 11 18 l 1 18 m 15 15 b 12 15 12 19 15 19 18 19 18 15 15 15",
     replay="m 4 2 l 7 5 b 19 -3 30 15 18 21 10 26 2 20 2 13 l 5 13 b 6 21 18 23 20 14 21 8 15 3 9 7 l 12 10 4 10",
@@ -662,7 +661,7 @@ local function statsRows()
     local tracks=native("track-list",{})
     local duration=num("duration",0)
     local pos=num("time-pos",0)
-    local size=tonumber(get("file-size",""))
+    local size=tonumber((get("file-size","")))
     local counts={video=0,audio=0,sub=0}
     for _,track in ipairs(tracks) do
         if track.type=="video" and not track.albumart and not track.image then
@@ -673,8 +672,8 @@ local function statsRows()
             counts.sub=counts.sub+1
         end
     end
-    local vbit=tonumber(vtrack["demux-bitrate"]) or tonumber(get("video-bitrate","")) or 0
-    local abit=tonumber(atrack["demux-bitrate"]) or tonumber(get("audio-bitrate","")) or 0
+    local vbit=tonumber(vtrack["demux-bitrate"]) or tonumber((get("video-bitrate",""))) or 0
+    local abit=tonumber(atrack["demux-bitrate"]) or tonumber((get("audio-bitrate",""))) or 0
     local avg=size and duration>0 and size*8/duration or 0
     local res=fmt("%d × %d",video.w or 0,video.h or 0)
     if video.dw and (video.dw~=video.w or video.dh~=video.h) then
@@ -765,11 +764,14 @@ local function skip(delta)
     -- costly caption rebuild for each key repeat. Bound the wait for holds.
     local combine=prev and (s.pendingSkip or
         (s.ccOptions and t-prev.at<.18 and s.duration>0 and native("seeking")))
-    local base=combine and prev.target or num("time-pos",s.time)
+    -- A same-direction tap uses the pending target so time-pos cannot lag
+    -- behind the accumulated amount (for example 5 -> 10 seconds).
+    local base=(combine or n~=0) and prev.target or num("time-pos",s.time)
     local target=clamp(base+delta,0,s.duration)
     local since=combine and prev.since or t
+    local born=n~=0 and prev and prev.born or t
     cancelSkip()
-    s.skip={amount=n+delta,at=t,target=target,since=since}
+    s.skip={amount=n+delta,at=t,target=target,since=since,born=born}
     if combine and t-since<.45 then
         s.pendingSkip=mp.add_timeout(.065,function()
             s.pendingSkip=nil
@@ -777,7 +779,7 @@ local function skip(delta)
         end)
     else
         s.skip.since=t
-        if combine then exactSeek(target,"absolute+exact")
+        if combine or n~=0 then exactSeek(target,"absolute+exact")
         else exactSeek(delta,"relative+exact") end
     end
 end
@@ -963,53 +965,22 @@ local function captions()
     set("sub-visibility",not active)
     flash(active and "Captions off" or "Captions on","cc")
 end
+-- Playback speed is shared by the key bindings, toast, menu and slider.
+local SPEED={min=.25,max=3,step=.25,fine=.05}
 local function speed(v,announce)
-    local target=clamp(round(v*20)/20,.25,3)
+    local target=clamp(round(v*20)/20,SPEED.min,SPEED.max)
     if num("speed")~=target then set("speed",target) end
     if announce or s.menu~="speed" then
         flash(fmt("Playback speed  ·  %g×",num("speed",1)),"speed")
     end
 end
-local function stepSpeed(dir,announce) speed(num("speed",1)+dir*.05,announce) end
-local function pip()
-    if s.pip then
-        local p=s.pip
-        set("ontop",p.ontop)
-        set("on-all-workspaces",p.all)
-        set("border",p.border)
-        mp.set_property("geometry",p.geometry)
-        set("window-maximized",p.max)
-        set("fullscreen",p.full)
-        s.pip=nil
-    else
-        local geometry=get("geometry","")
-        if geometry=="" then
-            local w,h=mp.get_osd_size()
-            geometry=fmt("%dx%d",w,h)
-        end
-        s.pip={ontop=native("ontop"),all=native("on-all-workspaces"),full=native("fullscreen"),
-            max=native("window-maximized"),border=native("border"),geometry=geometry}
-        set("fullscreen",false)
-        set("window-maximized",false)
-        set("border",false)
-        mp.set_property("geometry",opts.pipGeometry)
-        set("ontop",true)
-        if opts.pipAllWorkspaces then set("on-all-workspaces",true) end
-    end
-    set("user-data/pictureinpicture",s.pip~=nil)
-end
-local function kwinPipAvailable()
-    return native("user-data/pip/on")~=nil
-end
+local function changeSpeed(delta,announce) speed(num("speed",1)+delta,announce) end
+-- KDE Wayland PiP is owned by kwin-pip.lua; the controller only toggles it.
 local function miniplayerActive()
-    return native("user-data/pip/on")==true or s.pip~=nil
+    return native("user-data/pip/on")==true
 end
 local function toggleMiniplayer()
-    if kwinPipAvailable() then
-        cmd("script-message-to","kwin_pip","toggle")
-    else
-        pip()
-    end
+    cmd("script-message-to","kwin_pip","toggle")
 end
 local function toggleLoop()
     local on=get("loop-file","no")=="no"
@@ -1097,7 +1068,7 @@ local function playCard(index)
     if index~=num("playlist-pos",0)+1 then cmd("playlist-play-index",index-1) end
 end
 local function nav(dir)
-    if s.menu=="speed" then stepSpeed(-dir)
+    if s.menu=="speed" then changeSpeed(-dir*SPEED.fine)
     elseif s.menu and s.rows then
         local count=#s.rows
         s.focus=((s.focus or (dir>0 and 0 or 1))+dir-1)%max(1,count)+1
@@ -1151,7 +1122,6 @@ action("mute","Mute / unmute",{"m"},function()
 end)
 action("up","Volume up / navigate up",{"UP"},function() nav(-1) end,true)
 action("down","Volume down / navigate down",{"DOWN"},function() nav(1) end,true)
-action("volume","Adjust volume",{},function() end)
 action("sync","Reset audio delay",{"Ctrl+0"},function()
     if set("audio-delay",0) then mp.osd_message("A/V delay  0 ms") end
 end)
@@ -1184,8 +1154,8 @@ end)
 action("next","Next video",{"N"},function() cmd("playlist-next","weak") end)
 action("prior","Previous chapter",{"Ctrl+LEFT"},function() jumpChapter(-1) end,true)
 action("following","Next chapter",{"Ctrl+RIGHT"},function() jumpChapter(1) end,true)
-action("slower","Decrease playback speed",{"<"},function() speed(num("speed",1)-.25,true) end,true)
-action("faster","Increase playback speed",{">"},function() speed(num("speed",1)+.25,true) end,true)
+action("slower","Decrease playback speed",{"<"},function() changeSpeed(-SPEED.step,true) end,true)
+action("faster","Increase playback speed",{">"},function() changeSpeed(SPEED.step,true) end,true)
 action("frame","Next frame",{"."},function() cmd("frame-step") end,true)
 action("unframe","Previous frame",{","},function() cmd("frame-back-step") end,true)
 action("start","Beginning",{"HOME"},function() seek(0) end)
@@ -1522,7 +1492,7 @@ local function drawSpeedMenu()
     for _,direction in ipairs({-1,1}) do
         local cx=x+(direction<0 and 32 or w-32)
         local r=min(16,22*unit)
-        local over=region("rowStep"..direction,cx-20,cy-r,40,2*r,function() stepSpeed(direction) end)
+        local over=region("rowStep"..direction,cx-20,cy-r,40,2*r,function() changeSpeed(direction*SPEED.fine) end)
         dot(cx,cy,r,white,over and .27 or .12)
         box(cx-5,cy-1.2,10,2.4,1,white)
         if direction>0 then box(cx-1.2,cy-5,2.4,10,1,white) end
@@ -2021,7 +1991,11 @@ local function drawControls(dt)
             local down=s.drag and s.drag.id=="speed"
             if hover and not s.menu then dot(cx,y,18,white,down and .22 or .12) end
             local text=fmt("%g×",val)
-            local size=#text>=5 and 10.5 or #text>=4 and 11.5 or 13
+            -- Match the 22 px toolbar icons, shrinking longer values only as
+            -- needed to stay inside the 48 px button slot.
+            local size=22
+            local _,tw=fit(text,size)
+            if tw>38 then size=size*38/tw end
             label(cx,y,text,size,5,true)
             if abs(val-1)>.001 then box(cx-10,y+12,20,2,1,red) end
         else
@@ -2066,16 +2040,13 @@ local function drawControls(dt)
     end
     if not s.menu and s.seek<.2 and H>=325 then
         local tools={{"shot","camera","Save screenshot"},{"transcript","text","Transcript"},
-            {"chapters","list","In this video"},{"pip","pip",s.pip and "Exit miniplayer" or "Miniplayer"},{"context","more","More options"}}
+            {"chapters","list","In this video"},{"context","more","More options"}}
         local cx=W-40
-        local n=opts.showPictureInPictureButton and #tools or #tools-1
-        box(W-12-(n*48+8),H-120,n*48+8,40,20,black,pillOpacity)
+        box(W-12-(#tools*48+8),H-120,#tools*48+8,40,20,black,pillOpacity)
         for j=#tools,1,-1 do
             local t=tools[j]
-            if t[1]~="pip" or opts.showPictureInPictureButton then
-                button(t[1],t[2],cx,H-100,38,t[3])
-                cx=cx-48
-            end
+            button(t[1],t[2],cx,H-100,38,t[3])
+            cx=cx-48
         end
     end
     if wc and not native("window-maximized") then
@@ -2210,6 +2181,30 @@ local function drawTimeline(skipOnly)
         opacity=save
     else dot(played,y,6+s.seek*4,red) end
     if previewing then drawPreview(t) end
+end
+local function drawSkipFeedback()
+    local k=s.skip
+    if not k then return end
+    local outAge=now-k.at
+    if outAge>=.8 then return end
+    local inAge=now-(k.born or k.at)
+    local fade=min(1,min(inAge/.08,(.8-outAge)/.2))
+    local alpha=opacity
+    opacity=alpha*fade
+    local d=clamp(min(W,H)*.19,84,132)
+    local pop=1-(1-clamp(inAge/.14,0,1))^3
+    local pulse=1+.045*math.sin(min(1,outAge/.15)*math.pi)
+    local r=d*.5*(.88+.12*pop)*pulse
+    local cx=W/2
+    local cy=max(118,min(H*.46,H-142))
+    local forward=k.amount>0
+    local secs=abs(k.amount)
+    local text=fmt(secs==1 and "%g second" or "%g seconds",secs)
+    local slide=(1-pop)*(forward and 5 or -5)
+    dot(cx+slide,cy,r,black,.64)
+    icon(forward and "ff" or "rewind",cx+slide,cy-r*.18,r*.68)
+    label(cx+slide,cy+r*.34,text,clamp(r*.28,11,15),5,true)
+    opacity=alpha
 end
 local function drawFlash()
     local f=s.flash
@@ -2356,7 +2351,7 @@ local function wheel(dir,amount)
     if not W then return end
     local r=pointer()
     wake()
-    if s.menu=="speed" then stepSpeed(dir)
+    if s.menu=="speed" then changeSpeed(dir*SPEED.fine)
     elseif s.menu then
         s.focus=nil
         s.page=max(0,s.page-dir)
@@ -2401,18 +2396,23 @@ local function setMargin(v)
     end
 end
 -- Use the offset rather than sub-pos so saved positions and styled ASS
--- subtitles retain the user's original alignment. The controls fade drives
--- the lift continuously, so captions glide instead of jumping.
-local function liftCaptions(amount)
+-- subtitles retain the user's original alignment. The property is integer
+-- valued, so step it every frame for a short eased glide instead of a jump.
+local function liftCaptions(amount,dt)
     local target=0
     if amount and amount>0 and num("sid") and native("sub-visibility") then
         target=(720*84/max(1,H))*amount
     end
-    local current=s.lift or 0
-    if target==0 and current==0 then return end
-    if target>0 and current>0 and abs(target-current)<.02 then return end
-    local base=num("sub-margin-y-offset",0)-current
-    if set("sub-margin-y-offset",base+target) then s.lift=target end
+    local current=s.liftAnim or 0
+    if dt then
+        if abs(target-current)<.35 then current=target
+        else current=current+(target-current)*(1-math.exp(-dt/.06)) end
+    else current=target end
+    s.liftAnim,s.liftBusy=current,current~=target
+    local offset=round(current)
+    if offset==(s.lift or 0) then return end
+    local base=num("sub-margin-y-offset",0)-(s.lift or 0)
+    if set("sub-margin-y-offset",base+offset) then s.lift=offset end
 end
 local function render()
     now=clock()
@@ -2449,7 +2449,7 @@ local function render()
     local restingGrid=s.panel=="playlist" and s.grid==1 and s.gridScroll==s.offset
     local idle=restingGrid or (not s.panel and ((not visible and s.fade==0) or (s.fade==1 and visible and paused)))
     if idle and not drag and not s.menu and not s.stats and not s.flash
-        and not s.skip and not s.margin and not (thumbs.worker and thumbs.worker.key)
+        and not s.skip and not s.margin and not s.liftBusy and not (thumbs.worker and thumbs.worker.key)
         and not switchesAnimating() and now>=(s.previewBusyUntil or 0)
         and now-s.last>.55 and now<(s.refresh or 0) and W==overlay.res_x and H==overlay.res_y then return end
     events,hits,hot,thumbs.wanted,thumbs.coverRequest={},{},nil,{},nil
@@ -2457,7 +2457,7 @@ local function render()
     s.fade=animate(s.fade,visible,dt,.18)
     do
         local t=(not s.panel) and s.fade or 0
-        liftCaptions(t*t*(3-2*t))
+        liftCaptions(t*t*(3-2*t),dt)
     end
     local side=s.panel and s.panel~="playlist"
     s.grid=side and 0 or animate(s.grid,s.panel=="playlist",dt,s.panel and .32 or .23)
@@ -2487,6 +2487,7 @@ local function render()
         drawTimeline(false)
     elseif skipping and not s.panel then opacity=1 drawTimeline(true) end
     opacity=1
+    drawSkipFeedback()
     if s.grid>0 then drawGrid(dt) elseif side then drawPanel(dt) end
     if s.stats then drawStats() end
     if s.menu then drawMenu(dt) end
@@ -2537,7 +2538,7 @@ mp.register_event("file-loaded",function()
     if num("vid") and not native("current-tracks/video/image") then
         if not path:find("://",1,true) and utils.file_info(path) then
             s.source=mp.command_native({"normalize-path",path})
-        elseif opts.networkPreviews and path:match("^https?://") then s.source=path end
+        end
     end
     wake()
 end)
@@ -2563,10 +2564,14 @@ mp.register_script_message("osc-playlist",run("playlist"))
 mp.register_script_message("osc-tracklist",run("settings"))
 mp.register_script_message("osc-stats",run("stats"))
 mp.register_script_message("osc-audio-normalization-cycle",cycleAudioNormalization)
-mp.register_script_message("osc-speed-down",function() speed(num("speed",1)-.25,true) end)
-mp.register_script_message("osc-speed-up",function() speed(num("speed",1)+.25,true) end)
-mp.register_script_message("osc-speed-fine-down",function() speed(num("speed",1)-.05,true) end)
-mp.register_script_message("osc-speed-fine-up",function() speed(num("speed",1)+.05,true) end)
+mp.register_script_message("osc-skip",function(value)
+    local delta=tonumber(value)
+    if delta and delta~=0 then skip(delta) end
+end)
+mp.register_script_message("osc-speed-down",function() changeSpeed(-SPEED.step,true) end)
+mp.register_script_message("osc-speed-up",function() changeSpeed(SPEED.step,true) end)
+mp.register_script_message("osc-speed-fine-down",function() changeSpeed(-SPEED.fine,true) end)
+mp.register_script_message("osc-speed-fine-up",function() changeSpeed(SPEED.fine,true) end)
 mp.register_script_message("osc-message",function(text) flash(text) end)
 mp.register_script_message("osc-show",wake)
 mp.register_script_message("osc-hide",function() s.last=0 end)
