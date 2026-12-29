@@ -14,6 +14,18 @@ A high-performance mpv setup featuring **mpv YouTube Layout**, high-quality rend
 
 ---
 
+## 📸 Showcase
+
+| Main controls & captions | Audio normalization modes |
+| :---: | :---: |
+| ![Main control bar, timeline, and YouTube-style captions during anime playback](screenshots/01-main-controls.webp) | ![Audio normalization submenu showing Loudness, Dynamic, Stable volume, Vocal boost, and Off modes with hints](screenshots/02-audio-normalization.webp) |
+| **More options** — Copy transcript, screenshot, debugging, shortcuts, stats | **Playback speed panel** with slider, presets, ± controls, and active-speed indicator |
+| ![More options context menu with Copy transcript and other actions](screenshots/03-more-options.webp) | ![Playback speed panel with 1.25x speed active and preset buttons](screenshots/04-speed-panel.webp) |
+
+Screenshots use the actual controller and configuration during playback of *Sousou no Frieren*.
+
+---
+
 ## ⌨️ Essential Keybindings
 
 ### **Playback & Navigation**
@@ -178,6 +190,7 @@ Subtitles use a YouTube-style caption look configured in `mpv.conf`:
 - `scripts/`: Lua scripts for extended functionality.
 - `script-opts/`: Per-script configuration files.
 - `fonts/`: Font assets.
+- `screenshots/`: README showcase images.
 
 Backups of the previous setup are stored outside the active config in `~/.config/mpv-backups/`.
 
