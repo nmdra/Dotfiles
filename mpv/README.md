@@ -4,10 +4,11 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 
 ## Highlights
 
-- **Skip Silence** speeds through quiet audio using FFmpeg `silencedetect`, or through long gaps between text subtitle cues. Choose `Off`, `Audio`, or `Subtitles` under `G` → Skip silence and press `F11` to toggle the last active mode. Details in [Skip silence](#skip-silence).
-- **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. `F2` cycles modes, and `G` → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
+- **Skip Silence** speeds through quiet audio using FFmpeg `silencedetect`, or through long gaps between text subtitle cues. Choose `Off`, `Audio`, or `Subtitles` under Settings → Skip silence. Details in [Skip silence](#skip-silence).
+- **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. Settings → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
 - **Night Color** turns off KDE Night Light while a video plays and restores it on pause or stop. Audio-only playback is left untouched.
-- **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under `G` → Settings → Ambient border.
+- **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under Settings → Ambient border.
+- **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. Toggle it from the Miniplayer button.
 
 ## What this config uses
 
@@ -20,7 +21,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 - Ambient border uses mpv's native blurred border background (`border-background=blur`, `background-blur-radius=28`), toggled from playback settings.
 - Night Color turns off KDE Night Light during video playback and restores it on pause or stop; audio-only files are left untouched.
 - `shortcuts=no` in the controller, so `input.conf` and the bundled script bindings stay in charge of the keyboard.
-- Built-in local seek previews and playlist covers. Thumbfast is no longer used.
+- Built-in local seek previews and playlist covers.
 - yt-dlp streams capped at 1080p (including 1080p60 and HDR); audio stays best available and local 4K playback is unaffected.
 
 ## Showcase
@@ -31,81 +32,20 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 | More options menu: Copy transcript, screenshot, debug info, shortcuts, and stats | Playback speed panel with slider, presets, ± buttons, and active-speed marker |
 | ![More options context menu with Copy transcript and other actions](screenshots/03-more-options.webp) | ![Playback speed panel with 1.25x speed active and preset buttons](screenshots/04-speed-panel.webp) |
 
-Screenshots were captured from *Sousou no Frieren* using this configuration.
+## Controls
 
-## Keybindings
+The main control bar includes Autoplay, Save screenshot, In this video, Subtitles/CC, Speed, Settings, Miniplayer, Theater, Fullscreen, and More options buttons. The speed button shows the current speed and opens a panel with a slider, ± buttons, and presets. Non-1× speeds get a red underline. More options opens with right-click or `MENU` and includes Copy transcript.
 
-### Playback and navigation
-
-| Key | Action |
-| :--- | :--- |
-| `SPACE` | Toggle pause |
-| `f` | Toggle fullscreen |
-| `m` | Mute or unmute |
-| `UP` / `DOWN` | Adjust volume |
-| `[` / `]` | Change speed by ±0.25, with a toast |
-| `Ctrl + [` / `Ctrl + ]` | Fine speed adjustment, ±0.05 |
-| `{` / `}` | Reset speed to 1.0 |
-| `q` | Quit and save position |
-| `Shift+q` | Quit without saving position |
-
-### Seeking
-
-| Key | Interval |
-| :--- | :--- |
-| `LEFT` / `RIGHT` | 5 seconds |
-| `Ctrl + LEFT` / `Ctrl + RIGHT` | 10 seconds |
-| `Shift + UP` / `Shift + DOWN` | 30 seconds |
-| `Ctrl + UP` / `Ctrl + DOWN` | Previous or next subtitle |
-
-Seeks show double chevrons and the amount moved (`5 seconds`, `10 seconds`, `30 seconds`). Repeated presses in the same direction add up, the overlay fades after release, and a red pill marks the target on the timeline.
-
-### UI and scripts
-
-| Key | Action |
-| :--- | :--- |
-| `v` | Open or close the More videos playlist (YouTube Layout) |
-| `G` | Open playback settings (YouTube Layout) |
-| `H` | Open the chapters panel (YouTube Layout) |
-| `x` | Show controls (YouTube Layout) |
-| `Shift+i` | Stats for nerds: video, stream, codec, cache, and playback info (YouTube Layout) |
-| `i` | Toggle the KWin PiP miniplayer on KDE Wayland |
-| `Ctrl+p` | KWin PiP toggle (`kwin_pip/toggle`) |
-| `Ctrl+t` | Toggle the pinned always-on-top miniplayer in KWin PiP |
-| `Shift+ENTER` | Open the Playlist Manager visual playlist with sort, remove, and save controls |
-| `ENTER` | Open the Playlist Manager visual playlist |
-| `F` / `Ctrl+f` | Change video quality (Quality Menu) |
-| `Alt+f` | Change audio quality (Quality Menu) |
-| `F11` | Toggle Skip Silence: Off ↔ last active mode (default Audio) |
-| `t` | Jump to an absolute timestamp (Seek To) |
-| `F5` / `Ctrl+r` | Reload a stuck stream (Reload) |
-| `PGUP` / `PGDWN` | Previous or next chapter (Better Chapters) |
-
-The main control bar includes Autoplay, Save screenshot, In this video, Subtitles/CC, Speed, Settings, Miniplayer, Theater, Fullscreen, and More options buttons. The speed button shows the current speed and opens a panel with a slider, ± buttons, and presets. `[` and `]` show a Playback speed toast, and non-1× speeds get a red underline. More options opens with right-click or `MENU` and includes Copy transcript.
-
-### Video and audio filters
-
-| Key | Action |
-| :--- | :--- |
-| `b` | Toggle debanding |
-| `B` | Cycle deband strength: light, medium, heavy |
-| `F2` | Cycle audio normalization: Loudness, Dynamic, Stable volume, Vocal boost, Off |
-| `Ctrl+Alt+r` | Rotate video: 90°, 180°, 270°, 0° |
+To check keybindings while playing, open **More options** (right-click the video or press `MENU`) and choose **Keyboard shortcuts**. The panel is built from `input.conf` and the loaded scripts, so it always reflects the active bindings.
 
 ## Scripts
 
-- `scripts/mpv-youtube-layout.lua`: primary controller, pinned to commit `4348133`. Provides the YouTube-style control bar, built-in seek previews and playlist covers, speed and volume sliders, chapters, settings, stats, and the More videos panel.
-- Playlist Manager: sorts, shuffles, removes, and saves playlists.
-- Quality Menu: switches yt-dlp formats for web streams using `script-opts/quality-menu.conf`. Video formats are capped at 1080p, an explicit **Auto** row resets the manual yt-dlp override, and muxed video+audio formats are handled separately from video-only and audio-only tracks. The controller's own Quality menu switches between tracks already loaded by mpv; when yt-dlp data is available it adds **All streaming formats…** to open Quality Menu for the full 1080p-capped format list.
-- Skip Silence: one script with audio-filter and subtitle-gap detectors. Choose Off, Audio, or Subtitles from `G` → Skip silence; `F11` toggles Off and the last active mode. Audio mode keeps the existing `silencedetect` filter behavior, while Subtitles mode uses text subtitle cue gaps. Configure both in `script-opts/skipsilence.conf`.
-- Better Chapters: chapter navigation across files.
-- Reload: reloads streams that stop buffering.
-- Night Color: disables KDE Night Light during video playback and restores it on pause or stop. Audio-only files are left untouched. Status messages use the controller toast.
-- Autoload: adds neighboring files to the playlist, where they appear in the controller's More videos panel.
-- Seek To: jumps to an absolute timestamp with `t`.
-- KWin PiP (`kwin-pip`): picture-in-picture and always-on-top on KDE Plasma 6 Wayland. It watches mpv's `ontop` property (`Ctrl+t`, `Ctrl+p`, `i`, or the Miniplayer button) and asks KWin to keep the window above others, show it on all desktops, hide it from the taskbar and Alt+Tab, and shrink it into a screen corner at the video aspect ratio. Status messages use the controller toast. Configure it in `script-opts/kwin-pip.conf`.
-
-ModernZ and Thumbfast were replaced by the controller and its built-in seek previews.
+- `mpv-youtube-layout.lua`: primary controller (pinned to commit `4348133`) with the YouTube-style control bar, built-in seek previews and playlist covers, speed and volume sliders, chapters, settings, stats, and More videos.
+- `playlistmanager.lua`: visual playlist with sort, shuffle, remove, and save.
+- `quality-menu.lua`: yt-dlp format picker with a 1080p video cap, an **Auto** row, and separate audio and video handling.
+- `skipsilence.lua`: Off, Audio (`silencedetect`), and Subtitles (cue-gap) silence skipping; configured in `script-opts/skipsilence.conf`.
+- `betterchapters.lua`, `reload.lua`, `seek-to.lua`, `autoload.lua`, `night-color.lua`: chapter navigation, stream reload, timestamp jump, neighboring-file playlist loading, and KDE Night Light control.
+- `kwin-pip.lua`: KDE Plasma 6 Wayland picture-in-picture and always-on-top miniplayer; configured in `script-opts/kwin-pip.conf`.
 
 ## Controller configuration
 
@@ -123,24 +63,24 @@ thumbnailSize=360
 - `thumbnails=yes` enables local seekbar previews and playlist covers.
 - `preloadThumbnails=yes` preloads thumbnails around the timeline and in the playlist.
 - `thumbnailSize=360` sets the thumbnail cache width in pixels.
-- KWin PiP is the only miniplayer implementation. The controller's old built-in PiP code and floating PiP button are gone.
+- KWin PiP is the only miniplayer implementation.
 - Seek previews decode local files only. Remote URL previews are not supported.
 
-### Playback settings (`G`)
+### Playback settings
 
-- Skip silence opens a submenu with Off, Audio, and Subtitles, checkmarks, and a one-line best-for caption under each mode. The active mode appears on the row, and `F11` toggles Off ↔ the last active mode (default Audio).
-- Audio normalization opens a submenu with checkmarks and a one-line best-for caption under each mode. The current mode appears on the row, and `F2` cycles through all modes.
+- Skip silence opens a submenu with Off, Audio, and Subtitles, checkmarks, and a one-line best-for caption under each mode. The active mode appears on the row, and the last active mode is remembered when toggling it back on.
+- Audio normalization opens a submenu with checkmarks and a one-line best-for caption under each mode. The current mode appears on the row.
 - Ambient border switches mpv's native blurred border background (`border-background=blur`, tuned by `background-blur-radius=28` in `mpv.conf`) on and off. Off uses a solid border color. It requires `vo=gpu-next` and shows a toast if the property is unavailable.
 - Volume boost raises the volume ceiling to 200%.
 - Audio track, Subtitles/CC, and Quality open selection submenus with the current choice shown on the right. Quality hides remote tracks above 1080p and offers **All streaming formats…** when yt-dlp format data is present.
 - Streaming quality is capped at 1080p by default in `mpv.conf`, `script-opts/ytdl_hook.conf`, and `script-opts/quality-menu.conf`. The manual `*-ytdl` profiles use the same cap; local files and rendering profiles are unchanged.
 - Changing audio normalization only replaces known normalization filters, so Skip Silence keeps its detection filter.
-- Miniplayer, Sleep timer, and Playback speed are not in this menu. PiP lives on the Miniplayer button and `i` / `Ctrl+p`; speed has its own button and panel.
-- Stats for nerds is available from `Shift+i` and More options.
+- Miniplayer, Sleep timer, and Playback speed are not in this menu. PiP lives on the Miniplayer button; speed has its own button and panel.
+- Stats for nerds is available from More options.
 
 ### Audio normalization
 
-The controller owns audio normalization as one group. Only one mode is active at a time, switching modes replaces the previous filter instead of stacking filters, and the selected mode is reapplied when the next file loads. Choose a mode from `G` → Audio normalization or press `F2` to cycle.
+The controller owns audio normalization as one group. Only one mode is active at a time, switching modes replaces the previous filter instead of stacking filters, and the selected mode is reapplied when the next file loads. Choose a mode from Settings → Audio normalization.
 
 | Mode | FFmpeg filter | Behavior | Best for |
 | :--- | :--- | :--- | :--- |
@@ -157,7 +97,7 @@ The controller owns audio normalization as one group. Only one mode is active at
 
 ### Skip silence
 
-Skip Silence is one script (`scripts/skipsilence.lua`) with two detectors. Only one mode is active at a time, selected from `G` → Skip silence; `F11` toggles Off and the last active mode.
+Skip Silence is one script (`scripts/skipsilence.lua`) with two detectors. Only one mode is active at a time, selected from Settings → Skip silence.
 
 | Mode | Detection | Best for |
 | :--- | :--- | :--- |
@@ -169,7 +109,7 @@ Subtitle mode only skips when the next cue is known and the gap meets `sub_min_g
 
 ### Speed panel and animations
 
-- The right-side speed button opens the standalone Playback speed panel. Back or Enter closes it through `menu(nil)`.
+- The right-side speed button opens the standalone Playback speed panel. Back closes it through `menu(nil)`.
 - Menu pages slide and fade over 0.17s when moving between settings and submenus. Switches animate, loading dots pulse, and menu and panel scrollbars ease into place.
 - The chapters, timeline, and transcript side panels scroll in fractional rows clipped to the content area, so wheel and scrollbar input moves smoothly instead of stepping row by row.
 - The speed label matches the weight of the toolbar icons and shrinks only for longer values such as `1.25×`.
@@ -192,16 +132,42 @@ Subtitles use the YouTube-style caption look from `mpv.conf`:
 
 ## Files
 
-- `mpv.conf`: rendering, playback, and script settings.
-- `input.conf`: custom keybindings.
-- `scripts/`: Lua scripts.
-- `script-opts/`: per-script configuration.
-- `screenshots/`: README showcase images.
+```mermaid
+treeView
+    mpv/
+        mpv.conf ## rendering, playback, and script settings
+        input.conf ## custom keybindings
+        README.md
+        CHANGELOG.md
+        scripts/ ## Lua scripts
+            autoload.lua
+            betterchapters.lua
+            kwin-pip.lua
+            mpv-youtube-layout.lua
+            night-color.lua
+            playlistmanager.lua
+            quality-menu.lua
+            reload.lua
+            seek-to.lua
+            skipsilence.lua
+        script-opts/ ## per-script configuration
+            autoload.conf
+            console.conf
+            kwin-pip.conf
+            mpv-youtube-layout.conf
+            playlistmanager.conf
+            quality-menu.conf
+            reload.conf
+            skipsilence.conf
+            ytdl_hook.conf
+        screenshots/ ## README showcase images
+            01-main-controls.webp
+            02-audio-normalization.webp
+            03-more-options.webp
+            04-speed-panel.webp
+```
 
 ## Credits
 
 - **mpv YouTube Layout** by [Camren584](https://github.com/Camren584/mpv-youtube-layout): YouTube-style controller with built-in seek previews and playlist covers. This setup uses commit `4348133`; newer versions are on the [releases page](https://github.com/Camren584/mpv-youtube-layout/releases/latest).
 - **mpv-osc-tethys** by [Zren](https://github.com/Zren/mpv-osc-tethys): upstream project that mpv YouTube Layout is forked from.
-- **ModernZ** by [Samillion](https://github.com/Samillion/ModernZ): previous OSC, replaced by mpv YouTube Layout.
-- **Thumbfast** by [po5](https://github.com/po5/thumbfast): previous seek-thumbnail script, replaced by the controller's built-in previews.
-- Authors of Playlist Manager, Quality Menu, Skip Silence, Better Chapters, Reload, Seek To, Autoload, Night Color, and KWin PiP, plus the [mpv](https://mpv.io) project.
