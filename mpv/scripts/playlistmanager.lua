@@ -935,7 +935,6 @@ function removefile()
   refresh_globals()
   if plen == 0 then return end
   selection = nil
-  if cursor==pos then mp.command("script-message unseenplaylist mark true \"playlistmanager avoid conflict when removing file\"") end
   mp.commandv("playlist-remove", cursor)
   if cursor==plen-1 then cursor = cursor - 1 end
   if plen == 1 then

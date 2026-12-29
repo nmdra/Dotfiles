@@ -94,10 +94,6 @@ local opts = {
     --which columns are shown in which order
     --comma separated list, prefix column with "-" to align left
     --
-    --for the uosc integration it is possible to split the text up into a title and a hint
-    --this is done by separating two columns with a "|" instead of a comma
-    --column order in the hint is reversed
-    --
     --columns that might be useful are:
     --resolution, width, height, fps, dynamic_range, tbr, vbr, abr, asr,
     --filesize, filesize_approx, vcodec, acodec, ext, video_ext, audio_ext,
@@ -114,8 +110,8 @@ local opts = {
     --
     --Not all videos have all columns available.
     --Be careful, misspelled columns simply won't be displayed, there is no error.
-    columns_video = '-resolution,frame_rate,dynamic_range|language,bitrate_total,size,-codec_video,-codec_audio',
-    columns_audio = 'audio_sample_rate,bitrate_total|size,language,-codec_audio',
+    columns_video = '-resolution,frame_rate,dynamic_range,language,bitrate_total,size,-codec_video,-codec_audio',
+    columns_audio = 'audio_sample_rate,bitrate_total,size,language,-codec_audio',
 
     --columns used for sorting, see "columns_video" for available columns
     --comma separated list, prefix column with "-" to reverse sorting order
@@ -127,7 +123,7 @@ local opts = {
 }
 opt.read_options(opts, 'quality-menu')
 
----@alias Format { properties: {[string]: string}, id: string, label?: string, title?: string, hint?: string }
+---@alias Format { properties: {[string]: string}, id: string, label?: string }
 -- *_active_id == nil means unknown, *_active_id == '' means disabled
 ---@alias Data { video_formats: Format[], audio_formats: Format[], video_active_id?: string, audio_active_id?: string }
 ---@alias UIState { type: string, type_capitalized: string, name: string , to_other_type: UIState, to_fetching: UIState, to_menu: UIState, is_video: boolean }
@@ -149,7 +145,6 @@ do
             local label, format_string = next(format)
             formats[i] = {
                 label = label,
-                title = label,
                 id = format_string,
             }
         end
@@ -199,32 +194,16 @@ end
 
 do
     ---@param column_definition string
-    ---@return { all: string[], all_align_left: boolean[], title: string[], title_align_left: boolean[], hint?: string[] }
+    ---@return { all: string[], all_align_left: boolean[] }
     local function parse_columns(column_definition)
-        local columns, columns_align_left = strip_minus(string_split(column_definition, '|,'))
-        local title_hint = string_split(column_definition, '|')
-        local title, title_align_left = strip_minus(string_split(title_hint[1], ','))
-
-        local hint = nil
-        if title_hint[2] then
-            hint = strip_minus(string_split(title_hint[2], ','))
-            -- reverse column order
-            local n = #hint
-            for i = 1, n / 2 do
-                hint[i], hint[n - i + 1] = hint[n - i + 1], hint[i]
-            end
-        end
-        return {
-            all = columns, all_align_left = columns_align_left,
-            title = title, title_align_left = title_align_left,
-            hint = hint
-        }
+        local columns, columns_align_left = strip_minus(string_split(column_definition, ','))
+        return { all = columns, all_align_left = columns_align_left }
     end
 
-    ---@type { all: string[], all_align_left: boolean[], title: string[], title_align_left: boolean[], hint?: string[] }
+    ---@type { all: string[], all_align_left: boolean[] }
     ---@diagnostic disable-next-line: param-type-mismatch
     opts.columns_video = parse_columns(opts.columns_video)
-    ---@type { all: string[], all_align_left: boolean[], title: string[], title_align_left: boolean[], hint?: string[] }
+    ---@type { all: string[], all_align_left: boolean[] }
     ---@diagnostic disable-next-line: param-type-mismatch
     opts.columns_audio = parse_columns(opts.columns_audio)
 end
@@ -503,22 +482,8 @@ local function get_url()
     return is_url(path) and path or nil
 end
 
-local uosc_available = false
 ---@type { [string]: Data }
 local url_data = {}
-
-local function uosc_set_format_counts()
-    if not uosc_available then return end
-
-    local data = url_data[current_url]
-    if data then
-        mp.commandv('script-message-to', 'uosc', 'set', 'vformats', #data.video_formats)
-        mp.commandv('script-message-to', 'uosc', 'set', 'aformats', #data.audio_formats)
-    else
-        mp.commandv('script-message-to', 'uosc', 'set', 'vformats', 0)
-        mp.commandv('script-message-to', 'uosc', 'set', 'aformats', 0)
-    end
-end
 
 ---@param json string
 ---@return Data | nil
@@ -604,12 +569,11 @@ local function text_menu_open(formats, active_format, menu_type)
     end
 
     local width, height
-    local margin_top, margin_bottom = 0, 0
     local num_options = #formats > 0 and #formats + 2 or 1
 
     ---@return integer
     local function get_scrolled_lines()
-        local output_height = height - opts.text_padding_y * 2 - margin_top * height - margin_bottom * height
+        local output_height = height - opts.text_padding_y * 2
         local screen_lines = math.max(math.floor(output_height / opts.font_size), 1)
         local max_scroll = math.max(num_options - screen_lines, 0)
         return math.min(math.max(selected - math.ceil(screen_lines / 2), 0), max_scroll)
@@ -628,11 +592,9 @@ local function text_menu_open(formats, active_format, menu_type)
         end
 
         local scrolled_lines = get_scrolled_lines()
-        local pos_y = opts.shift_y + margin_top * height + opts.text_padding_y - scrolled_lines * opts.font_size
+        local pos_y = opts.shift_y + opts.text_padding_y - scrolled_lines * opts.font_size
         ass:pos(opts.shift_x + opts.text_padding_x, pos_y)
-        local clip_top = math.floor(margin_top * height + 0.5)
-        local clip_bottom = math.floor((1 - margin_bottom) * height + 0.5)
-        local clipping_coordinates = '0,' .. clip_top .. ',' .. width .. ',' .. clip_bottom
+        local clipping_coordinates = '0,0,' .. width .. ',' .. height
         ass:append('{\\rDefault\\an7\\q2\\clip(' .. clipping_coordinates .. ')}' .. opts.style_ass_tags)
 
         if #formats > 0 then
@@ -660,23 +622,7 @@ local function text_menu_open(formats, active_format, menu_type)
         draw_menu()
     end
 
-    local update_margins = function(_, val)
-        if not val then
-            val = mp.get_property_native('user-data/osc/margins')
-        end
-        if val then
-            margin_top = val.t
-            margin_bottom = val.b
-        else
-            margin_top = 0
-            margin_bottom = 0
-        end
-        draw_menu()
-    end
-    mp.observe_property('user-data/osc/margins', 'native', update_margins)
-
     update_dimensions()
-    update_margins()
     mp.observe_property('osd-dimensions', 'native', update_dimensions)
 
     ---@param amount integer
@@ -731,7 +677,6 @@ local function text_menu_open(formats, active_format, menu_type)
         unbind_keys(opts.select_binding, 'select')
         unbind_keys(opts.close_menu_binding, 'close')
         mp.unobserve_property(update_dimensions)
-        mp.unobserve_property(update_margins)
     end
 
     osd_timer:kill()
@@ -746,7 +691,6 @@ local function text_menu_open(formats, active_format, menu_type)
     bind_keys(opts.select_binding, 'select', function()
         if selected == num_options then
             mp.unobserve_property(update_dimensions)
-            mp.unobserve_property(update_margins)
             if menu_type.is_video then audio_formats_toggle()
             else video_formats_toggle() end
             return
@@ -770,81 +714,6 @@ local function text_menu_open(formats, active_format, menu_type)
 
     osd.hidden = false
     draw_menu()
-end
-
----@param menu table
----@param menu_type UIState
-local function uosc_show_menu(menu, menu_type)
-    local json = utils.format_json(menu)
-    -- always using update wouldn't work, because it doesn't support the on_close command
-    -- therefore opening a different kind requires `open-menu`
-    -- while updating the same kind requires `update-menu`
-    if open_menu_state == menu_type then mp.commandv('script-message-to', 'uosc', 'update-menu', json)
-    else mp.commandv('script-message-to', 'uosc', 'open-menu', json) end
-end
-
----@param formats Format[]
----@param active_format string | nil
----@param menu_type UIState
-local function uosc_menu_open(formats, active_format, menu_type)
-    local menu = {
-        title = menu_type.type_capitalized .. ' Formats',
-        items = {},
-        type = 'quality-menu-' .. menu_type.name,
-        keep_open = true,
-        on_close = {
-            'script-message-to',
-            script_name,
-            'uosc-menu-closed',
-            menu_type.name,
-        }
-    }
-
-    menu.items[#menu.items + 1] = {
-        title = menu_type.to_other_type.type_capitalized,
-        italic = true,
-        bold = true,
-        hint = 'open menu',
-        value = {
-            'script-message-to',
-            script_name,
-            menu_type.to_other_type.type .. '_formats_toggle',
-        },
-    }
-    menu.items[#menu.items + 1] = {
-        title = 'Disabled',
-        italic = true,
-        muted = true,
-        hint = '—',
-        active = active_format == '',
-        value = {
-            'script-message-to',
-            script_name,
-            menu_type.type .. '-format-set',
-            current_url,
-            '',
-        }
-    }
-
-    for _, format in ipairs(formats) do
-        menu.items[#menu.items + 1] = {
-            title = format.title,
-            hint = format.hint,
-            active = format.id == active_format,
-            value = {
-                'script-message-to',
-                script_name,
-                menu_type.type .. '-format-set',
-                current_url,
-                format.id,
-            }
-        }
-    end
-
-    uosc_show_menu(menu, menu_type)
-    destructor = function()
-        mp.commandv('script-message-to', 'uosc', 'close-menu', menu.type)
-    end
 end
 
 ---Check if property is same for all formats
@@ -916,75 +785,19 @@ local function format_table(formats, columns, column_align_left)
 end
 
 ---@param formats Format[]
----@param columns string[]
----@return string[]
-local function format_csv(formats, columns)
-    local identical_props = #formats < 2 and {} or identical_for_all(formats, columns)
-    local hints = {}
-    for i, format in ipairs(formats) do
-        local row = {}
-        for _, prop in ipairs(columns) do
-            local val = format.properties[prop]
-            if #val > 0 and not (opts.hide_identical_columns and identical_props[prop]) then
-                row[#row + 1] = val
-            end
-        end
-        hints[i] = table.concat(row, ', ')
-    end
-    return hints
-end
-
----@param formats Format[]
 ---@param menu_type UIState
 local function ensure_menu_data_filled(formats, menu_type)
-    if uosc_available then
-        if formats[1] and formats[1].title == nil then
-            local columns = menu_type.is_video and opts.columns_video or opts.columns_audio
-            local titles = format_table(formats, columns.title, columns.title_align_left)
-
-            local hints = {}
-            if columns.hint then
-                hints = format_csv(formats, columns.hint)
-            end
-
-            for i, format in ipairs(formats) do
-                format.title = titles[i]
-                format.hint = hints[i]
-            end
-        end
-    else
-        if formats[1] and formats[1].label == nil then
-            local columns = menu_type.is_video and opts.columns_video or opts.columns_audio
-            local labels = format_table(formats, columns.all, columns.all_align_left)
-            for i, format in ipairs(formats) do format.label = labels[i] end
-        end
+    if formats[1] and formats[1].label == nil then
+        local columns = menu_type.is_video and opts.columns_video or opts.columns_audio
+        local labels = format_table(formats, columns.all, columns.all_align_left)
+        for i, format in ipairs(formats) do format.label = labels[i] end
     end
 end
 
 ---@param menu_type UIState
 local function loading_message(menu_type)
     menu_type = menu_type.to_fetching
-    if uosc_available then
-        if open_menu_state and open_menu_state == menu_type then return end
-        local menu = {
-            title = menu_type.type_capitalized .. ' Formats',
-            items = { { icon = 'spinner', selectable = false, value = 'ignore' } },
-            type = 'quality-menu-' .. menu_type.name,
-            keep_open = true,
-            on_close = {
-                'script-message-to',
-                script_name,
-                'uosc-menu-closed',
-                menu_type.name
-            }
-        }
-        uosc_show_menu(menu, menu_type)
-        destructor = function()
-            mp.commandv('script-message-to', 'uosc', 'close-menu', menu.type)
-        end
-    else
-        osd_message('fetching available ' .. menu_type.type .. ' formats...', 60)
-    end
+    osd_message('fetching available ' .. menu_type.type .. ' formats...', 60)
     open_menu_state = menu_type
 end
 
@@ -1015,8 +828,7 @@ function menu_open(menu_type)
     msg.verbose('current ytdl-format: ' .. mp.get_property('ytdl-format', ''))
 
     ensure_menu_data_filled(formats, menu_type)
-    if uosc_available then uosc_menu_open(formats, active_format, menu_type)
-    else text_menu_open(formats, active_format, menu_type) end
+    text_menu_open(formats, active_format, menu_type)
     open_menu_state = menu_type
 end
 
@@ -1036,16 +848,7 @@ local function toggle_menu(menu_type)
         return
     end
 
-    if current_url == nil then
-        if uosc_available then
-            if menu_type.is_video then
-                mp.commandv('script-binding', 'uosc/video')
-            else
-                mp.commandv('script-binding', 'uosc/audio')
-            end
-        end
-        return
-    end
+    if current_url == nil then return end
 
     menu_open(menu_type)
 end
@@ -1062,7 +865,6 @@ mp.register_event('start-file', function()
     local new_url = get_url()
     local url_changed = current_url ~= new_url
     current_url = new_url
-    uosc_set_format_counts()
 
     -- new path isn't an url
     if not new_url then return menu_close() end
@@ -1099,50 +901,6 @@ mp.register_script_message('audio-format-set', function(url, format_id)
     set_format(url, sanitize_format_id(data.video_active_id, data.video_formats), format_id)
 end)
 
---- check if uosc is running
----@param version string
-mp.register_script_message('uosc-version', function(version)
-    ---Like the comperator for table.sort, this returns v1 < v2
-    ---Assumes two valid semver strings
-    ---@param v1 string
-    ---@param v2 string
-    ---@return boolean
-    local function semver_comp(v1, v2)
-        local v1_iterator = v1:gmatch('%d+')
-        local v2_iterator = v2:gmatch('%d+')
-        for v2_num_str in v2_iterator do
-            local v1_num_str = v1_iterator()
-            if not v1_num_str then return true end
-            local v1_num = tonumber(v1_num_str)
-            local v2_num = tonumber(v2_num_str)
-            if v1_num < v2_num then return true end
-            if v1_num > v2_num then return false end
-        end
-        return false
-    end
-
-    local min_version = '4.6.0'
-    uosc_available = not semver_comp(version, min_version)
-    if not uosc_available then return end
-    uosc_set_format_counts()
-    mp.commandv(
-        'script-message-to',
-        'uosc',
-        'overwrite-binding',
-        'stream-quality',
-        'script-binding ' .. script_name .. '/video_formats_toggle'
-    )
-    ---@param name string
-    mp.register_script_message('uosc-menu-closed', function(name)
-        -- got closed from the uosc side
-        if open_menu_state and open_menu_state.name == name then
-            destructor = nil
-            menu_close()
-        end
-    end)
-end)
-mp.commandv('script-message-to', 'uosc', 'get-version', mp.get_script_name())
-
 mp.observe_property('user-data/mpv/ytdl/json-subprocess-result', 'native', function(_, ytdl_result)
     if not ytdl_result then
         -- property gets deleted in on_after_end_file hook
@@ -1166,7 +924,6 @@ mp.observe_property('user-data/mpv/ytdl/json-subprocess-result', 'native', funct
         if data == nil then
             data = process_json_string(json)
             url_data[current_url] = data
-            uosc_set_format_counts()
         end
         if not data then return end
         if open_menu_state and open_menu_state == open_menu_state.to_fetching then
