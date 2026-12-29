@@ -11,6 +11,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 - Controller-managed audio normalization, with Dynamic (`dynaudnorm`) as the default mode.
 - `shortcuts=no` in the controller, so `input.conf` and the bundled script bindings stay in charge of the keyboard.
 - Built-in local seek previews and playlist covers. Thumbfast is no longer used.
+- yt-dlp streams capped at 1080p (including 1080p60 and HDR); audio stays best available and local 4K playback is unaffected.
 
 ## Showcase
 
@@ -85,7 +86,7 @@ The main control bar includes Autoplay, Save screenshot, In this video, Subtitle
 
 - `scripts/mpv-youtube-layout.lua`: primary controller, pinned to commit `4348133`. Provides the YouTube-style control bar, built-in seek previews and playlist covers, speed and volume sliders, chapters, settings, stats, and the More videos panel.
 - Playlist Manager: sorts, shuffles, removes, and saves playlists.
-- Quality Menu: switches yt-dlp formats for web streams. The controller's own Quality menu switches between tracks already loaded by mpv.
+- Quality Menu: switches yt-dlp formats for web streams using `script-opts/quality-menu.conf`. Video formats are capped at 1080p, an explicit **Auto** row resets the manual yt-dlp override, and muxed video+audio formats are handled separately from video-only and audio-only tracks. The controller's own Quality menu switches between tracks already loaded by mpv; when yt-dlp data is available it adds **All streaming formats…** to open Quality Menu for the full 1080p-capped format list.
 - Skip Silence: fast-forwards through silence.
 - Better Chapters: chapter navigation across files.
 - Reload: reloads streams that stop buffering.
@@ -120,7 +121,8 @@ thumbnailSize=360
 - Skip silence toggles Skip Silence and shows its current state.
 - Audio normalization opens a submenu with checkmarks and a one-line best-for caption under each mode. The current mode appears on the row, and `F2` cycles through all modes.
 - Volume boost raises the volume ceiling to 200%.
-- Audio track, Subtitles/CC, and Quality open selection submenus with the current choice shown on the right.
+- Audio track, Subtitles/CC, and Quality open selection submenus with the current choice shown on the right. Quality hides remote tracks above 1080p and offers **All streaming formats…** when yt-dlp format data is present.
+- Streaming quality is capped at 1080p by default in `mpv.conf`, `script-opts/ytdl_hook.conf`, and `script-opts/quality-menu.conf`. The manual `*-ytdl` profiles use the same cap; local files and rendering profiles are unchanged.
 - Changing audio normalization only replaces known normalization filters, so Skip Silence keeps its detection filter.
 - Miniplayer, Sleep timer, and Playback speed are not in this menu. PiP lives on the Miniplayer button and `i` / `Ctrl+p`; speed has its own button and panel.
 - Stats for nerds is available from `Shift+i` and More options.

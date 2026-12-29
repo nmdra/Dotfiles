@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Seek feedback overlay with double chevrons and accumulated seconds for 5, 10, and 30 second seeks
 - KWin PiP integration and YouTube-style toasts for Night Color and PiP status
 - README configuration and usage docs with showcase screenshots, plus this changelog
+- `script-opts/quality-menu.conf` for Quality Menu layout, sorting, timeout, caching, and the 1080p cap
+- **All streaming formats…** row in the controller `G` → Quality menu, opening Quality Menu when yt-dlp data is available
+- Explicit **Auto** row in Quality Menu to reset the manual yt-dlp format override
 
 ### Changed
 
@@ -32,6 +35,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Moved Copy transcript to More options and moved Save screenshot and In this video to the main control bar
 - Consolidated speed handling in the controller and removed obsolete branches
 - Moved audio normalization into one controller-managed group with Loudness, Dynamic, Stable volume, Vocal boost, and Off modes, defaulting to Dynamic
+- Capped yt-dlp streams at 1080p in the default `ytdl-format`, Quality Menu video list, controller Quality track list, and manual `*-ytdl` profiles while keeping local 4K playback unchanged
+- Hardened `script-opts/ytdl_hook.conf` with query/fragment-aware direct media exclusions and explicit format/thumbnail/manifest options
+- Improved Quality Menu muxed video+audio switching, disabled labels, fetch failure retry, stale-result and nil guards, and bounded URL cache
 
 ### Removed
 
@@ -50,3 +56,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Rapid same-direction seeks now accumulate so the displayed seconds match the actual target
 - Captions lift smoothly instead of jumping when controls appear or hide
 - The playback speed label no longer overlaps neighboring controls
+- Quality Menu reload-resume now preserves pause state, cancels stale seek callbacks, and skips seeks on live streams

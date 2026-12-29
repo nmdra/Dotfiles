@@ -1357,17 +1357,24 @@ end
 
 -- Only offer video streams the player can actually select. A file may
 -- contain several camera angles at the same resolution, or just cover art.
+-- Remote tracks above the 1080p streaming cap stay hidden.
 local function videoQualities()
-    local list,current={},nil
+    local list,current,blocked={},nil,nil
+    local path=get("path","")
+    local remote=path:match("^https?://") or path:match("^ytdl://")
     for _,t in ipairs(s.tracks) do
         if t.type=="video" and not t.albumart and not t.image then
             local h=tonumber(t["demux-h"]) or (t.selected and num("height")) or 0
             local fps=round(tonumber(t["demux-fps"]) or (t.selected and num("container-fps")) or 0)
             local name=h>0 and h.."p"..(fps>=50 and fps or "") or trackName(t)
             local badge=h>=4320 and "8K" or h>=2160 and "4K" or h>=720 and "HD" or nil
-            local q={id=t.id,name=name,h=h,fps=fps,badge=badge,title=t.title}
-            list[#list+1]=q
-            if t.selected then current=q end
+            if remote and h>1080 then
+                if t.selected then blocked={name=name,h=h,badge=badge} end
+            else
+                local q={id=t.id,name=name,h=h,fps=fps,badge=badge,title=t.title}
+                list[#list+1]=q
+                if t.selected then current=q end
+            end
         end
     end
     table.sort(list,function(a,b)
@@ -1375,7 +1382,7 @@ local function videoQualities()
         if a.fps~=b.fps then return a.fps>b.fps end
         return a.id<b.id
     end)
-    return list,current,#list>1 and get("file-local-options/vid")=="auto"
+    return list,current,#list>1 and get("file-local-options/vid")=="auto",blocked
 end
 
 local function menuRows()
@@ -1419,12 +1426,12 @@ local function menuRows()
         add("Volume boost","volume",boost,nil,s.previousMax~=nil)
         go("Audio track","speaker","audio",current.audio)
         go("Subtitles/CC","cc","sub",current.sub,"cc")
-        local list,video,auto=videoQualities()
-        go("Quality","quality","video",video and video.name or (#list>0 and "Off" or "Unavailable"))
-        rows[#rows].badge=video and video.badge
+        local list,video,auto,blocked=videoQualities()
+        go("Quality","quality","video",video and video.name or blocked and "Above 1080p cap" or (#list>0 and "Off" or "Unavailable"))
+        rows[#rows].badge=video and video.badge or (blocked and blocked.badge)
         rows[#rows].auto=auto and video~=nil
     elseif m=="video" then
-        local list,current,auto=videoQualities()
+        local list,current,auto,blocked=videoQualities()
         for i,q in ipairs(list) do
             choice(q.name,not auto and q==current,function()
                 if #list>1 or q~=current then set("file-local-options/vid",q.id) end
@@ -1440,7 +1447,14 @@ local function menuRows()
         if #list>1 then
             choice("Auto",auto,function() mp.set_property("file-local-options/vid","auto") end)
         elseif #list==0 then
-            add("No video tracks",nil,function() menu("settings") end)
+            add(blocked and "Current track is above 1080p" or "No video tracks",nil,function() menu("settings") end)
+        end
+        local ytdl=native("user-data/mpv/ytdl/json-subprocess-result")
+        if type(ytdl)=="table" and ytdl.status==0 then
+            once("All streaming formats…","quality",nil,function()
+                cmd("script-binding","quality_menu/video_formats_toggle")
+            end)
+            rows[#rows].detail="Full yt-dlp format list"
         end
     elseif m=="audionorm" then
         local active=audioNormalizationMode()
