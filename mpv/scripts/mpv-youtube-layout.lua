@@ -323,7 +323,7 @@ local function storeFrame(key,path,w,h,duration,quick)
     end
     if thumbs.cache[key] then
         removeThumb(thumbs.cache[key])
-    elseif count>=32 then
+    elseif count>=32 and oldest then
         removeThumb(thumbs.cache[oldest])
         thumbs.cache[oldest]=nil
     end
@@ -496,7 +496,7 @@ local function writeRow(sheet,slot,cells,first)
     local out=io.open(sheet.path,sheet.version==0 and "wb" or "r+b")
     if not out then return false end
     out:setvbuf("full",262144)
-    local ok=out:seek("set",slot*sheet.pitch*sheet.w*4)
+    local ok=out:seek("set",slot*sheet.pitch*sheet.w*4)~=nil
     local blank=string.rep("\0",coverW*4)
     local space=string.rep("\0",sheet.gap*4)
     local line={}
@@ -808,6 +808,7 @@ local function boost()
         s.previousMax=cap
         flash("Volume unlocked up to 200%")
     end
+    s.menuRows=nil
 end
 local function volume(v)
     v=round(clamp(v,0,volumeLimit()))
@@ -972,6 +973,7 @@ local function captions()
     local active=native("sub-visibility") and num("sid")
     if not num("sid") then selectSubtitle(dialogueTrack(s.tracks,first)) end
     set("sub-visibility",not active)
+    s.menuRows=nil
     flash(active and "Captions off" or "Captions on","cc")
 end
 -- Playback speed is shared by the key bindings, toast, menu and slider.
@@ -994,6 +996,7 @@ end
 local function toggleLoop()
     local on=get("loop-file","no")=="no"
     mp.set_property("loop-file",on and "inf" or "no")
+    s.menuRows=nil
     flash(on and "Loop on" or "Loop off","loop")
 end
 local function autoplay()
@@ -1017,7 +1020,7 @@ end
 local function menu(which,x,y)
     local previous=s.menu
     if which then closeGrid() end
-    s.rows=nil
+    s.rows,s.menuRows,s.menuRowsAt=nil,nil,0
     s.menu=which
     s.menuX,s.menuY=x,y
     s.page,s.focus=0,nil
@@ -1279,41 +1282,46 @@ end
 -- The controller owns the mode selection so only one detector is active.
 local skipSilence={
     last="audio",
+    ids={off=true,audio=true,sub=true},
+    labels={off="Off",audio="Audio",sub="Subtitles"},
     modes={
         {id="off",name="Off",best="Original playback, no skipping"},
         {id="audio",name="Audio",best="Best for noisy audio or missing subtitles"},
-        {id="sub",name="Subtitles",best="Best for clean text captions; speeds gaps between cues"},
+        {id="sub",name="Subtitles",best="Best for text captions with long gaps"},
     },
 }
 function skipSilence.enabled()
     return native("user-data/skipsilence/enabled")==true
 end
 function skipSilence.active()
+    if s.skipSilencePending then return s.skipSilencePending end
     if not skipSilence.enabled() then return "off" end
     return native("user-data/skipsilence/mode")=="sub" and "sub" or "audio"
 end
 function skipSilence.name(id)
-    for _,mode in ipairs(skipSilence.modes) do
-        if mode.id==id then return mode.name end
-    end
-    return "Off"
+    return skipSilence.labels[id] or "Off"
 end
 function skipSilence.set(id)
+    if not skipSilence.ids[id] then return end
     if s.skipSilenceCheck then s.skipSilenceCheck:kill() end
+    local previousLast=skipSilence.last
     cmd("script-message-to","skipsilence","set-mode",id,"no-osd")
-    -- Messages are dispatched asynchronously, so wait briefly before reading
-    -- the state that skipsilence publishes back to mpv.
+    s.skipSilencePending=id
+    if id~="off" then skipSilence.last=id end
+    s.menuRows=nil
+    -- Respond immediately; reconcile asynchronously once the script publishes
+    -- its state, so the UI never waits on a message round trip.
+    flash(id=="off" and "Skip silence off" or "Skip silence: "..skipSilence.name(id))
     s.skipSilenceCheck=mp.add_timeout(.09,function()
         s.skipSilenceCheck=nil
+        s.skipSilencePending=nil
         local active=skipSilence.active()
         if (id=="off" and active~="off") or (id~="off" and active~=id) then
+            skipSilence.last=previousLast
             return flash("Skip silence unavailable")
         end
-        if id~="off" then skipSilence.last=id end
         if id=="sub" and native("user-data/skipsilence/subtitles_available")==false then
             flash("Skip silence: Subtitles need a text track")
-        else
-            flash(id=="off" and "Skip silence off" or "Skip silence: "..skipSilence.name(id))
         end
     end)
 end
@@ -1337,6 +1345,7 @@ function ambient.toggle()
     if not set("border-background",on and "color" or "blur") then
         return flash("Ambient border unavailable")
     end
+    s.menuRows=nil
     flash(on and "Ambient border off" or "Ambient border on","screen")
 end
 
@@ -1388,6 +1397,7 @@ end
 local function setAudioNormalization(index)
     if not applyAudioNormalization(index) then return flash("Audio normalization unavailable") end
     audioNormModes.selected=index
+    s.menuRows=nil
     local mode=audioNormModes[index]
     flash(mode.name=="Off" and "Audio normalization off" or "Audio normalization: "..mode.name)
 end
@@ -1615,7 +1625,11 @@ local function drawMenu(dt)
     if s.menu=="speed" then return drawSpeedMenu() end
     local context=s.menu=="context"
     local heading=headings[s.menu]
-    local rows=menuRows()
+    local rows=s.menuRows
+    if not rows or now>=s.menuRowsAt then
+        rows=menuRows()
+        s.menuRows,s.menuRowsAt=rows,now+.15
+    end
     local rh=context and 40 or 48
     local top=heading and 53 or 8
     local count=clamp(floor((H-top-85)/rh),1,#rows)
@@ -2593,6 +2607,7 @@ local function cleanup(keepCovers)
     liftCaptions(false)
     if s.margin then setMargin(0) s.margin=nil end
     s.loaded,s.menu,s.panel,s.loop,s.skip,s.flash,s.lines,s.source=nil,nil,nil,nil,nil,nil,nil,nil
+    s.menuRows,s.menuRowsAt,s.rows=nil,0,nil
     s.ranges,s.readCache={},0
     s.wasLower=nil
     s.grid,s.dock=0,0
@@ -2629,14 +2644,14 @@ mp.register_event("shutdown",function()
 end)
 mp.observe_property("pause","bool",wake)
 mp.observe_property("current-tracks/sub/codec","string",captionCodecChanged)
-mp.observe_property("sid","string",function() s.linesAt=0 end)
+mp.observe_property("sid","string",function() s.linesAt=0 s.menuRows=nil end)
 mp.observe_property("chapter-list","native",function(_,v) s.chapters=v or {} end)
 mp.observe_property("playlist","native",function(_,v)
     s.playlist=v or {}
     thumbs.queue=nil
     s.refresh=0
 end)
-mp.observe_property("track-list","native",function(_,v) s.tracks=v or {} end)
+mp.observe_property("track-list","native",function(_,v) s.tracks=v or {} s.menuRows=nil end)
 mp.register_script_message("osc-chapterlist",run("chapters"))
 mp.register_script_message("osc-playlist",run("playlist"))
 mp.register_script_message("osc-tracklist",run("settings"))

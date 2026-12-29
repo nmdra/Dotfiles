@@ -42,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Hardened `script-opts/ytdl_hook.conf` with query/fragment-aware direct media exclusions and explicit format/thumbnail/manifest options
 - Improved Quality Menu muxed video+audio switching, disabled labels, fetch failure retry, stale-result and nil guards, and bounded URL cache
 - Turned **Skip silence** into a mode submenu like **Audio normalization**; `F11` toggles Off ↔ last active mode, and audio mode keeps the existing filter behavior
+- Shortened the Subtitle skip-silence hint so it fits in Settings, added immediate Skip silence feedback, cached menu rows, and sped up subtitle-cue lookup and refresh
 
 ### Removed
 

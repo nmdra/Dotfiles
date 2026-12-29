@@ -737,7 +737,7 @@ local function check_audio_time()
         if was_silent then
             stats_end_current(now)
 
-            dprint("silence end, saved:", get_saved_time(now, prev_speed))
+            dprint("silence end, saved:", get_saved_time(now))
             new_speed = base_speed
         end
         if is_silent then
@@ -817,10 +817,20 @@ local function rebuild_sub_cues()
             end
         end
     end
-    table.sort(raw, function(a, b)
-        if a[1] ~= b[1] then return a[1] < b[1] end
-        return a[2] < b[2]
-    end)
+    local ordered = true
+    for i = 2, #raw do
+        local prev, cur = raw[i - 1], raw[i]
+        if cur[1] < prev[1] or (cur[1] == prev[1] and cur[2] < prev[2]) then
+            ordered = false
+            break
+        end
+    end
+    if not ordered then
+        table.sort(raw, function(a, b)
+            if a[1] ~= b[1] then return a[1] < b[1] end
+            return a[2] < b[2]
+        end)
+    end
     local merged = {}
     for _, iv in ipairs(raw) do
         local last = merged[#merged]
@@ -839,17 +849,24 @@ local function rebuild_sub_cues()
 end
 
 local function locate_cue(t, cues)
-    local prev_end = nil
-    for _, iv in ipairs(cues) do
-        if t >= iv[1] and t < iv[2] then
-            return "active", iv[2], nil, nil
-        elseif t < iv[1] then
-            return "gap", nil, prev_end, iv[1]
+    -- Cues are sorted and merged, so a binary search finds the surrounding
+    -- interval without scanning the whole subtitle list every update.
+    local lo, hi, found = 1, #cues, 0
+    while lo <= hi do
+        local mid = math.floor((lo + hi) / 2)
+        if cues[mid][1] <= t then
+            found = mid
+            lo = mid + 1
         else
-            prev_end = iv[2]
+            hi = mid - 1
         end
     end
-    return "gap", nil, prev_end, nil
+    local current = found > 0 and cues[found] or nil
+    if current and t < current[2] then
+        return "active", current[2], nil, nil
+    end
+    local next_cue = cues[found + 1]
+    return "gap", nil, current and current[2] or nil, next_cue and next_cue[1] or nil
 end
 
 local function sub_wait(media_delta, speed)
@@ -859,7 +876,7 @@ local function sub_wait(media_delta, speed)
 end
 
 local function schedule_after_cue(wait, state, cue_end, next_start, t,
-        start_delay, refresh, speed)
+        start_delay, speed)
     if state == "active" and cue_end then
         wait = math.min(wait, sub_wait(cue_end + start_delay - t, speed))
     elseif next_start and next_start > t then
@@ -868,6 +885,14 @@ local function schedule_after_cue(wait, state, cue_end, next_start, t,
         wait = math.min(wait, 0.5)
     end
     schedule_check_time(math.max(0.02, wait))
+end
+
+local function sub_gap_step(remaining, speed, limit)
+    local wait = math.min(limit, sub_wait(remaining, speed))
+    -- Timers can fire late; aim slightly early near the lead-out so the
+    -- speed restores before the cue even at the maximum skip speed.
+    if wait < limit and wait > 0.01 then wait = wait - 0.01 end
+    return math.max(0.01, wait)
 end
 
 local function check_sub_time()
@@ -906,7 +931,7 @@ local function check_sub_time()
             end
             schedule_update_info(now)
             schedule_after_cue(refresh, state, cue_end, next_start, t,
-                start_delay, refresh, base_speed)
+                start_delay, base_speed)
             return
         end
         local stop_at = next_start - lead_out
@@ -919,8 +944,8 @@ local function check_sub_time()
             mp.set_property_number("speed", new_speed)
         end
         last_speed_change_time = now
-        local wait = math.min(opts.speed_updateinterval,
-            sub_wait(stop_at - t, new_speed))
+        local wait = sub_gap_step(stop_at - t, new_speed,
+            opts.speed_updateinterval)
         schedule_check_time(wait)
         dprint("subtitle gap speed:", new_speed, "next in:", wait)
         return
@@ -940,8 +965,8 @@ local function check_sub_time()
                 mp.set_property_number("speed", new_speed)
             end
             last_speed_change_time = now
-            local wait = math.min(opts.speed_updateinterval,
-                sub_wait(stop_at - t, new_speed))
+            local wait = sub_gap_step(stop_at - t, new_speed,
+                opts.speed_updateinterval)
             schedule_check_time(wait)
             dprint("subtitle gap start", prev_end, next_start, "speed:", new_speed)
             return
@@ -954,7 +979,7 @@ local function check_sub_time()
 
     local speed = mp.get_property_number("speed", base_speed)
     schedule_after_cue(refresh, state, cue_end, next_start, t,
-        start_delay, refresh, speed)
+        start_delay, speed)
 end
 
 local function check_time()
@@ -1506,7 +1531,6 @@ end
     if list["sub_min_gap"] or list["sub_lead_out"] or list["sub_startdelay"]
         or list["sub_refresh_interval"] then
         if is_enabled and mode == "sub" then
-            invalidate_sub_cues()
             check_time()
         end
         update_info_now()
