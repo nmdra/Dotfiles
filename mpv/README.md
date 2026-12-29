@@ -133,38 +133,15 @@ Subtitles use the YouTube-style caption look from `mpv.conf`:
 ## Files
 
 ```mermaid
-treeView
-    mpv/
-        mpv.conf ## rendering, playback, and script settings
-        input.conf ## custom keybindings
-        README.md
-        CHANGELOG.md
-        scripts/ ## Lua scripts
-            autoload.lua
-            betterchapters.lua
-            kwin-pip.lua
-            mpv-youtube-layout.lua
-            night-color.lua
-            playlistmanager.lua
-            quality-menu.lua
-            reload.lua
-            seek-to.lua
-            skipsilence.lua
-        script-opts/ ## per-script configuration
-            autoload.conf
-            console.conf
-            kwin-pip.conf
-            mpv-youtube-layout.conf
-            playlistmanager.conf
-            quality-menu.conf
-            reload.conf
-            skipsilence.conf
-            ytdl_hook.conf
-        screenshots/ ## README showcase images
-            01-main-controls.webp
-            02-audio-normalization.webp
-            03-more-options.webp
-            04-speed-panel.webp
+flowchart LR
+    root["mpv/"]
+    root --> mpvconf["mpv.conf<br/>rendering, playback, and script settings"]
+    root --> inputconf["input.conf<br/>custom keybindings"]
+    root --> readme["README.md"]
+    root --> changelog["CHANGELOG.md"]
+    root --> scripts["scripts/<br/><br/>autoload.lua<br/>betterchapters.lua<br/>kwin-pip.lua<br/>mpv-youtube-layout.lua<br/>night-color.lua<br/>playlistmanager.lua<br/>quality-menu.lua<br/>reload.lua<br/>seek-to.lua<br/>skipsilence.lua"]
+    root --> opts["script-opts/<br/><br/>autoload.conf<br/>console.conf<br/>kwin-pip.conf<br/>mpv-youtube-layout.conf<br/>playlistmanager.conf<br/>quality-menu.conf<br/>reload.conf<br/>skipsilence.conf<br/>ytdl_hook.conf"]
+    root --> screenshots["screenshots/<br/><br/>01-main-controls.webp<br/>02-audio-normalization.webp<br/>03-more-options.webp<br/>04-speed-panel.webp"]
 ```
 
 ## Credits
