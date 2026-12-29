@@ -41,7 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Capped yt-dlp streams at 1080p in the default `ytdl-format`, Quality Menu video list, controller Quality track list, and manual `*-ytdl` profiles while keeping local 4K playback unchanged
 - Hardened `script-opts/ytdl_hook.conf` with query/fragment-aware direct media exclusions and explicit format/thumbnail/manifest options
 - Improved Quality Menu muxed video+audio switching, disabled labels, fetch failure retry, stale-result and nil guards, and bounded URL cache
-- Streamlined the README with a Mermaid file structure diagram, in-player shortcut guidance, and a KWin PiP highlight
+- Streamlined the README with a text file-tree diagram, in-player shortcut guidance, and a KWin PiP highlight
 - Turned **Skip silence** into a mode submenu like **Audio normalization**; `F11` toggles Off ↔ last active mode, and audio mode keeps the existing filter behavior
 - Shortened the Subtitle skip-silence hint so it fits in Settings, added immediate Skip silence feedback, cached menu rows, and sped up subtitle-cue lookup and refresh
 
