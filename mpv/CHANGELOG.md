@@ -23,6 +23,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - `script-opts/quality-menu.conf` for Quality Menu layout, sorting, timeout, caching, and the 1080p cap
 - **All streaming formats…** row in the controller `G` → Quality menu, opening Quality Menu when yt-dlp data is available
 - Explicit **Auto** row in Quality Menu to reset the manual yt-dlp format override
+- Ambient border switch under **G** → Settings using mpv's native `border-background=blur` and tuned `background-blur-radius`
+- Subtitle-gap skip-silence detector in the merged `scripts/skipsilence.lua`, with **Off**, **Audio**, and **Subtitles** modes and best-for hints in Settings
+- Documented `script-opts/skipsilence.conf` with audio defaults and subtitle-gap tuning
 
 ### Changed
 
@@ -38,16 +41,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Capped yt-dlp streams at 1080p in the default `ytdl-format`, Quality Menu video list, controller Quality track list, and manual `*-ytdl` profiles while keeping local 4K playback unchanged
 - Hardened `script-opts/ytdl_hook.conf` with query/fragment-aware direct media exclusions and explicit format/thumbnail/manifest options
 - Improved Quality Menu muxed video+audio switching, disabled labels, fetch failure retry, stale-result and nil guards, and bounded URL cache
+- Turned **Skip silence** into a mode submenu like **Audio normalization**; `F11` toggles Off ↔ last active mode, and audio mode keeps the existing filter behavior
 
 ### Removed
 
 - Removed ModernZ and Thumbfast
 - Removed the unused Audio Visualizer script, the leftover ModernZ icon font, old configuration backups, and obsolete uosc and playlist message integrations
-- Removed the floating controller toolbar above the main control bar. Loop and Copy actions remain in More options.
+- Removed the floating controller toolbar above the main control bar. Loop and web URL Copy actions remain in More options.
 - Removed Miniplayer, Sleep timer, and Playback speed rows from the `G` settings menu
 - Removed the redundant top-right Stats for nerds button
 - Removed the legacy built-in controller PiP implementation and floating PiP button
 - Removed remote URL preview support from the controller
+- Removed **Copy file path** and **Copy path with timestamp** from More options; web playback keeps **Copy video URL** and **Copy URL at current time**
 
 ### Fixed
 

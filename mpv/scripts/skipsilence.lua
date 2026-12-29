@@ -63,6 +63,9 @@
 --      suppresses the osd message.
 -- toggle [no-osd]
 --      Toggle the script. Passing 'no-osd' suppresses the osd message.
+-- set-mode audio|sub|off [no-osd]
+--      Select and enable a detection mode, or turn skipping off. Passing
+--      'no-osd' suppresses the osd message.
 -- info [<style>]
 --      Show state as osd message. If style is specified, use it instead of
 --      the infostyle option. Defaults to "verbose" if "off".
@@ -110,6 +113,11 @@ local opts = {
     -- Whether skipsilence should be enabled by default. Can also be changed
     -- at runtime and reflects the current enabled state.
     enabled = false,
+
+    -- Detection mode. Can be changed at runtime with the set-mode message.
+    -- - 'audio' uses the silencedetect audio filter (works without subtitles)
+    -- - 'sub' uses gaps between active text subtitle cues (no audio filter)
+    mode = "audio",
 
     -- The silence threshold in decibel. Anything quieter than this is
     -- detected as silence. Can be adjusted with the threshold-up,
@@ -260,6 +268,17 @@ local opts = {
     -- - 'never' (do not reset total)
     reset_total = "file-start",
 
+    -- Subtitle mode options. Only gaps between text subtitle cues are
+    -- considered; music or action with no subtitle cue may also be skipped.
+    -- Minimum gap between subtitle cues, in seconds, before skipping starts.
+    sub_min_gap = 1.5,
+    -- Stop skipping this many seconds before the next subtitle cue starts.
+    sub_lead_out = 0.25,
+    -- Wait this many seconds after a cue ends before skipping the gap.
+    sub_startdelay = 0.15,
+    -- How often to refresh the cached subtitle cue list, in seconds.
+    sub_refresh_interval = 1.0,
+
     -- How to apply external speed change during silence.
     -- This makes speed change bindings work during fast forward. Set the
     -- value according to what command you use to change speed:
@@ -277,6 +296,14 @@ local is_enabled = false
 local base_speed = 1
 local is_silent = false
 local is_filter_added = false
+local is_sub_detector_added = false
+local mode = "audio"
+local switching_mode = false
+local sub_cues = nil
+local sub_cues_dirty = true
+local sub_cues_refreshed = nil
+local sub_available = false
+local sub_available_published = nil
 local filter_lookahead = 0
 local filter_threshold_duration = 0
 local expected_speed = 1
@@ -499,29 +526,39 @@ local function format_info(style, saved_total, period_current, saved)
         return s_stats
     end
 
-    local s_threshold, s_lookahead
-    if filter_lookahead > 0 then
-        s_threshold = ("Threshold: %gdB, %gs (min: %gs)\n")
-                :format(opts.threshold_db, opts.threshold_duration, opts.minduration)
-            ..("Margin start: %gs, End: %gs\n")
-                :format(opts.margin_start, opts.margin_end)
-        s_lookahead = ("Lookahead: %gs\n")
-                :format(filter_lookahead)
-            ..("Slowdown ramp: %g + (time * %g) ^ %g\n")
-                :format(opts.slowdown_ramp_constant, opts.slowdown_ramp_factor, opts.slowdown_ramp_exponent)
+    local s_mode
+    if mode == "sub" then
+        s_mode = ("Subtitles available: %s\n")
+                :format(sub_available and "yes" or "no")
+            ..("Min gap: %gs, lead out: %gs, start delay: %gs\n")
+                :format(opts.sub_min_gap, opts.sub_lead_out, opts.sub_startdelay)
     else
-        s_threshold = ("Threshold: %+gdB, %gs (+%gs)\n")
-            :format(opts.threshold_db, opts.threshold_duration, opts.startdelay)
-        s_lookahead = ""
+        local s_threshold, s_lookahead
+        if filter_lookahead > 0 then
+            s_threshold = ("Threshold: %gdB, %gs (min: %gs)\n")
+                    :format(opts.threshold_db, opts.threshold_duration, opts.minduration)
+                ..("Margin start: %gs, End: %gs\n")
+                    :format(opts.margin_start, opts.margin_end)
+            s_lookahead = ("Lookahead: %gs\n")
+                    :format(filter_lookahead)
+                ..("Slowdown ramp: %g + (time * %g) ^ %g\n")
+                    :format(opts.slowdown_ramp_constant, opts.slowdown_ramp_factor, opts.slowdown_ramp_exponent)
+        else
+            s_threshold = ("Threshold: %+gdB, %gs (+%gs)\n")
+                :format(opts.threshold_db, opts.threshold_duration, opts.startdelay)
+            s_lookahead = ""
+        end
+        s_mode = s_threshold
+            .."Arnndn: "..(opts.arnndn_enable and opts.arnndn_modelpath ~= ""
+                            and "enabled"..(opts.arnndn_output and " with output" or "") or "disabled").."\n"
+            ..s_lookahead
     end
 
-    return "Status: "..(is_enabled and "enabled" or "disabled").."\n"
-        ..s_threshold
-        .."Arnndn: "..(opts.arnndn_enable and opts.arnndn_modelpath ~= ""
-                        and "enabled"..(opts.arnndn_output and " with output" or "") or "disabled").."\n"
+    return "Status: "..(is_enabled and "enabled" or "disabled")
+        .." ("..(mode == "sub" and "subtitles" or "audio")..")\n"
+        ..s_mode
         ..("Speedup ramp: %g + (time * %g) ^ %g\n")
             :format(opts.ramp_constant, opts.ramp_factor, opts.ramp_exponent)
-        ..s_lookahead
         ..("Max speed: %gx, Update interval: %gs\n")
             :format(opts.speed_max, opts.speed_updateinterval)
         ..s_stats
@@ -618,7 +655,7 @@ local function clear_silence_state()
 end
 
 local schedule_check_time -- function
-local function check_time()
+local function check_audio_time()
     local now = mp.get_time()
     local input_pts = nil
     local prev_speed = mp.get_property_number("speed")
@@ -753,6 +790,179 @@ local function check_time()
         schedule_check_time(next_delay)
     end
     dprint("check_time: new_speed:", new_speed, "is_silent:", is_silent, "next_delay:", next_delay, "next_delay_pts:", next_delay_pts)
+end
+
+local function publish_sub_available()
+    if sub_available_published ~= sub_available then
+        sub_available_published = sub_available
+        mp.set_property_bool("user-data/skipsilence/subtitles_available", sub_available)
+    end
+end
+
+local function invalidate_sub_cues()
+    sub_cues_dirty = true
+    sub_cues_refreshed = nil
+    sub_available = false
+    publish_sub_available()
+end
+
+local function rebuild_sub_cues()
+    local lines = mp.get_property_native("sub-lines")
+    local raw = {}
+    if type(lines) == "table" then
+        for _, line in ipairs(lines) do
+            local start, finish = tonumber(line.start), tonumber(line["end"])
+            if start and finish and finish > start then
+                raw[#raw+1] = {start, finish}
+            end
+        end
+    end
+    table.sort(raw, function(a, b)
+        if a[1] ~= b[1] then return a[1] < b[1] end
+        return a[2] < b[2]
+    end)
+    local merged = {}
+    for _, iv in ipairs(raw) do
+        local last = merged[#merged]
+        if last and iv[1] <= last[2] + 0.001 then
+            if iv[2] > last[2] then last[2] = iv[2] end
+        else
+            merged[#merged+1] = {iv[1], iv[2]}
+        end
+    end
+    sub_cues = merged
+    sub_available = #merged > 0
+    sub_cues_refreshed = mp.get_time()
+    sub_cues_dirty = false
+    publish_sub_available()
+    dprint("subtitle cues:", #merged, "available:", sub_available)
+end
+
+local function locate_cue(t, cues)
+    local prev_end = nil
+    for _, iv in ipairs(cues) do
+        if t >= iv[1] and t < iv[2] then
+            return "active", iv[2], nil, nil
+        elseif t < iv[1] then
+            return "gap", nil, prev_end, iv[1]
+        else
+            prev_end = iv[2]
+        end
+    end
+    return "gap", nil, prev_end, nil
+end
+
+local function sub_wait(media_delta, speed)
+    speed = tonumber(speed) or 1
+    if speed <= 0.01 then speed = 1 end
+    return math.max(0.02, media_delta / speed)
+end
+
+local function schedule_after_cue(wait, state, cue_end, next_start, t,
+        start_delay, refresh, speed)
+    if state == "active" and cue_end then
+        wait = math.min(wait, sub_wait(cue_end + start_delay - t, speed))
+    elseif next_start and next_start > t then
+        wait = math.min(wait, sub_wait(next_start - t, speed))
+    elseif not sub_available then
+        wait = math.min(wait, 0.5)
+    end
+    schedule_check_time(math.max(0.02, wait))
+end
+
+local function check_sub_time()
+    if not is_enabled or mode ~= "sub" or is_paused then return end
+    if mp.get_property_bool("seeking", false) then
+        schedule_check_time(0.1)
+        return
+    end
+    local now = mp.get_time()
+    local refresh = math.max(0.1, opts.sub_refresh_interval or 1)
+    if sub_cues_dirty or not sub_cues or not sub_cues_refreshed
+        or now - sub_cues_refreshed >= refresh then
+        rebuild_sub_cues()
+    end
+    local t = mp.get_property_number("time-pos")
+    if not t then
+        schedule_check_time(0.25)
+        return
+    end
+    local state, cue_end, prev_end, next_start = locate_cue(t, sub_cues)
+    local min_gap = math.max(0, opts.sub_min_gap or 0)
+    local lead_out = math.max(0, opts.sub_lead_out or 0)
+    local start_delay = math.max(0, opts.sub_startdelay or 0)
+    local qualifies = state == "gap" and prev_end and next_start
+        and (next_start - prev_end) >= min_gap
+
+    if is_silent then
+        if not qualifies or t >= next_start - lead_out then
+            stats_end_current(now)
+            is_silent = false
+            dprint("subtitle gap end")
+            local prev_speed = mp.get_property_number("speed", 1)
+            expected_speed = base_speed
+            if math.abs(prev_speed - base_speed) > 0.001 then
+                mp.set_property_number("speed", base_speed)
+            end
+            schedule_update_info(now)
+            schedule_after_cue(refresh, state, cue_end, next_start, t,
+                start_delay, refresh, base_speed)
+            return
+        end
+        local stop_at = next_start - lead_out
+        local s = base_speed * (opts.ramp_constant
+            + (stats_silence_length(now) * opts.ramp_factor) ^ opts.ramp_exponent)
+        local new_speed = math.min(s, opts.speed_max)
+        local prev_speed = mp.get_property_number("speed", 1)
+        expected_speed = new_speed
+        if math.abs(prev_speed - new_speed) > 0.001 then
+            mp.set_property_number("speed", new_speed)
+        end
+        last_speed_change_time = now
+        local wait = math.min(opts.speed_updateinterval,
+            sub_wait(stop_at - t, new_speed))
+        schedule_check_time(wait)
+        dprint("subtitle gap speed:", new_speed, "next in:", wait)
+        return
+    end
+
+    if qualifies then
+        local start_at = prev_end + start_delay
+        local stop_at = next_start - lead_out
+        if t >= start_at and t < stop_at then
+            local prev_speed = mp.get_property_number("speed", 1)
+            is_silent = true
+            stats_start_current(now, prev_speed)
+            schedule_update_info(now)
+            local new_speed = math.min(base_speed * opts.ramp_constant, opts.speed_max)
+            expected_speed = new_speed
+            if math.abs(prev_speed - new_speed) > 0.001 then
+                mp.set_property_number("speed", new_speed)
+            end
+            last_speed_change_time = now
+            local wait = math.min(opts.speed_updateinterval,
+                sub_wait(stop_at - t, new_speed))
+            schedule_check_time(wait)
+            dprint("subtitle gap start", prev_end, next_start, "speed:", new_speed)
+            return
+        elseif t < start_at then
+            local speed = mp.get_property_number("speed", base_speed)
+            schedule_check_time(sub_wait(start_at - t, speed))
+            return
+        end
+    end
+
+    local speed = mp.get_property_number("speed", base_speed)
+    schedule_after_cue(refresh, state, cue_end, next_start, t,
+        start_delay, refresh, speed)
+end
+
+local function check_time()
+    if mode == "sub" then
+        check_sub_time()
+    else
+        check_audio_time()
+    end
 end
 
 function schedule_check_time(time)
@@ -988,6 +1198,7 @@ end
 local function handle_start_file()
     dprint("handle_start_file")
     clear_silence_state()
+    invalidate_sub_cues()
     filter_restarted = true
     filter_restart_time_pos = nil
     stats_clear()
@@ -995,6 +1206,15 @@ local function handle_start_file()
         total_saved_time = 0
     end
     update_info_now()
+end
+
+local function handle_file_loaded()
+    if mode == "sub" then
+        invalidate_sub_cues()
+        if is_enabled and not is_paused then
+            schedule_check_time(0.1)
+        end
+    end
 end
 
 -- events on seek:
@@ -1010,6 +1230,9 @@ local function handle_seek()
     clear_silence_state()
     filter_restarted = true
     filter_restart_time_pos = nil
+    if is_enabled and mode == "sub" then
+        schedule_check_time(0.1)
+    end
 end
 
 local function insert_detect_filter()
@@ -1053,11 +1276,59 @@ local function remove_detect_filter()
     clear_events()
 end
 
+local function handle_sub_change()
+    if mode ~= "sub" then return end
+    invalidate_sub_cues()
+    if is_enabled and not is_paused then
+        check_time()
+    end
+end
+
+local function insert_sub_detector()
+    if not is_sub_detector_added then
+        mp.register_event("seek", handle_seek)
+        mp.observe_property("speed", "number", handle_speed)
+        mp.observe_property("core-idle", "bool", handle_pause)
+        mp.observe_property("sid", "string", handle_sub_change)
+    end
+    is_sub_detector_added = true
+    invalidate_sub_cues()
+    rebuild_sub_cues()
+    return true
+end
+
+local function remove_sub_detector()
+    if not is_sub_detector_added then
+        invalidate_sub_cues()
+        return
+    end
+    mp.unregister_event(handle_seek)
+    mp.unobserve_property(handle_speed)
+    mp.unobserve_property(handle_pause)
+    mp.unobserve_property(handle_sub_change)
+    is_sub_detector_added = false
+    invalidate_sub_cues()
+end
+
+local function remove_current_detector()
+    if mode == "sub" then
+        remove_sub_detector()
+    else
+        remove_detect_filter()
+    end
+end
+
 local function enable(flag)
     local no_osd = flag == "no-osd"
 
     if not is_enabled then
-        if not insert_detect_filter() then
+        local ok
+        if mode == "sub" then
+            ok = insert_sub_detector()
+        else
+            ok = insert_detect_filter()
+        end
+        if not ok then
             if opts.enabled then set_option("enabled", "no") end
             mp.osd_message("skipsilence enable failed: see console output")
             return
@@ -1073,6 +1344,7 @@ local function enable(flag)
 
     set_option("enabled", "yes")
     mp.set_property_bool("user-data/skipsilence/enabled", true)
+    mp.set_property("user-data/skipsilence/mode", mode)
 end
 
 local function disable(arg1, arg2)
@@ -1095,8 +1367,8 @@ local function disable(arg1, arg2)
     end
 
     if is_enabled then
-        if not opts.filter_persistent then
-            remove_detect_filter()
+        if mode == "sub" or switching_mode or not opts.filter_persistent then
+            remove_current_detector()
         end
 
         if opt_base_speed then
@@ -1120,7 +1392,7 @@ local function disable(arg1, arg2)
             mp.osd_message("skipsilence disabled")
         end
 
-        if opts.resync_threshold_droppedframes >= 0 then
+        if mode == "audio" and opts.resync_threshold_droppedframes >= 0 then
             local drops = mp.get_property_number("frame-drop-count")
             if drops and drops >= opts.resync_threshold_droppedframes then
                 mp.commandv("seek", "0", "exact")
@@ -1130,6 +1402,44 @@ local function disable(arg1, arg2)
 
     if opts.enabled then set_option("enabled", "no") end
     mp.set_property_bool("user-data/skipsilence/enabled", false)
+end
+
+local function set_mode(value, flag)
+    local no_osd = flag == "no-osd"
+    if value ~= "audio" and value ~= "sub" and value ~= "off" then
+        mp.msg.error("invalid mode; usage: set-mode audio|sub|off [no-osd]")
+        return
+    end
+    if value == "off" then
+        if is_enabled then
+            disable(no_osd and "no-osd" or nil)
+        end
+        return
+    end
+    if mode == value and is_enabled then
+        if not no_osd then
+            mp.osd_message("skipsilence mode: "..value)
+        end
+        return
+    end
+    if is_enabled then
+        switching_mode = true
+        disable("no-osd")
+        switching_mode = false
+    end
+    mode = value
+    opts.mode = value
+    set_option("mode", value)
+    mp.set_property("user-data/skipsilence/mode", value)
+    enable("no-osd")
+    update_info_now()
+    if not no_osd and is_enabled then
+        if mode == "sub" and not sub_available then
+            mp.osd_message("skipsilence mode: sub (no text subtitles)")
+        else
+            mp.osd_message("skipsilence mode: "..value)
+        end
+    end
 end
 
 local function toggle(flag)
@@ -1159,10 +1469,23 @@ end
     if list["enabled"] and not opts.enabled and is_enabled then
         disable("no-osd")
     end
+    if list["mode"] then
+        if opts.mode ~= "audio" and opts.mode ~= "sub" then
+            opts.mode = mode
+        elseif opts.mode ~= mode then
+            if is_enabled then
+                set_mode(opts.mode, "no-osd")
+            else
+                mode = opts.mode
+                mp.set_property("user-data/skipsilence/mode", mode)
+                update_info_now()
+            end
+        end
+    end
     if list["threshold_db"] or list["threshold_duration"] or list["lookahead"]
         or list["arnndn_enable"] or list["arnndn_modelpath"]
         or list["arnndn_output"] then
-        if is_filter_added then
+        if is_filter_added and mode == "audio" then
             reapply_filter()
         else
             update_filter_opts()
@@ -1178,6 +1501,14 @@ end
         end
         update_info_now()
     elseif list["infostyle"] then
+        update_info_now()
+    end
+    if list["sub_min_gap"] or list["sub_lead_out"] or list["sub_startdelay"]
+        or list["sub_refresh_interval"] then
+        if is_enabled and mode == "sub" then
+            invalidate_sub_cues()
+            check_time()
+        end
         update_info_now()
     end
     if list["filter_persistent"] then
@@ -1198,12 +1529,21 @@ mp.register_script_message("adjust-threshold-db", adjust_thresholdDB)
 mp.add_key_binding("F3", "threshold-down", function() adjust_thresholdDB(-1) end, "repeatable")
 mp.add_key_binding("F4", "threshold-up", function() adjust_thresholdDB(1) end, "repeatable")
 mp.register_script_message("adjust-speed", adjust_speed, "repeatable")
+mp.register_script_message("set-mode", set_mode)
 mp.add_key_binding(nil, "info", info, "repeatable")
 mp.add_key_binding(nil, "cycle-info-style", cycle_info_style)
 mp.add_key_binding(nil, "reset-total", reset_total_saved_time)
 mp.add_key_binding(nil, "toggle-arnndn", function() toggle_option("arnndn_enable") end)
 mp.add_key_binding(nil, "toggle-arnndn-output", function() toggle_option("arnndn_output") end)
 mp.register_event("start-file", handle_start_file)
+mp.register_event("file-loaded", handle_file_loaded)
+
+if opts.mode ~= "audio" and opts.mode ~= "sub" then
+    opts.mode = "audio"
+end
+mode = opts.mode
+mp.set_property("user-data/skipsilence/mode", mode)
+publish_sub_available()
 
 set_base_speed(1)
 

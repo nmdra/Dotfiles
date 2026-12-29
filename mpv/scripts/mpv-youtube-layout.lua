@@ -1275,23 +1275,69 @@ local function scrollBar(x,y,height,offset,visible,total,kind)
         hot.scroll={kind=kind,y=y,h=h,top=pos,range=height-h,count=total-visible}
     end
 end
--- Keep the YouTube settings menu in sync with the bundled skipsilence script.
--- Use its documented "no-osd" script message so only the controller's toast shows.
-local function skipSilenceEnabled()
+-- Skip Silence is one script with audio-filter and subtitle-cue detectors.
+-- The controller owns the mode selection so only one detector is active.
+local skipSilence={
+    last="audio",
+    modes={
+        {id="off",name="Off",best="Original playback, no skipping"},
+        {id="audio",name="Audio",best="Best for noisy audio or missing subtitles"},
+        {id="sub",name="Subtitles",best="Best for clean text captions; speeds gaps between cues"},
+    },
+}
+function skipSilence.enabled()
     return native("user-data/skipsilence/enabled")==true
 end
-local function toggleSkipSilence()
-    if s.skipSilenceCheck then return end
-    local before=skipSilenceEnabled()
-    cmd("script-message-to","skipsilence","toggle","no-osd")
+function skipSilence.active()
+    if not skipSilence.enabled() then return "off" end
+    return native("user-data/skipsilence/mode")=="sub" and "sub" or "audio"
+end
+function skipSilence.name(id)
+    for _,mode in ipairs(skipSilence.modes) do
+        if mode.id==id then return mode.name end
+    end
+    return "Off"
+end
+function skipSilence.set(id)
+    if s.skipSilenceCheck then s.skipSilenceCheck:kill() end
+    cmd("script-message-to","skipsilence","set-mode",id,"no-osd")
     -- Messages are dispatched asynchronously, so wait briefly before reading
     -- the state that skipsilence publishes back to mpv.
-    s.skipSilenceCheck=mp.add_timeout(.06,function()
+    s.skipSilenceCheck=mp.add_timeout(.09,function()
         s.skipSilenceCheck=nil
-        local after=skipSilenceEnabled()
-        if after==before then return flash("Skip silence unavailable") end
-        flash(after and "Skip silence on" or "Skip silence off")
+        local active=skipSilence.active()
+        if (id=="off" and active~="off") or (id~="off" and active~=id) then
+            return flash("Skip silence unavailable")
+        end
+        if id~="off" then skipSilence.last=id end
+        if id=="sub" and native("user-data/skipsilence/subtitles_available")==false then
+            flash("Skip silence: Subtitles need a text track")
+        else
+            flash(id=="off" and "Skip silence off" or "Skip silence: "..skipSilence.name(id))
+        end
     end)
+end
+function skipSilence.toggle()
+    local active=skipSilence.active()
+    if active~="off" then
+        skipSilence.set("off")
+    else
+        local scriptMode=native("user-data/skipsilence/mode")
+        if scriptMode~="audio" and scriptMode~="sub" then scriptMode=skipSilence.last end
+        skipSilence.set(scriptMode)
+    end
+end
+-- Native mpv exposure blur; no shader or aspect-ratio override needed.
+local ambient={}
+function ambient.enabled()
+    return get("border-background","")=="blur"
+end
+function ambient.toggle()
+    local on=ambient.enabled()
+    if not set("border-background",on and "color" or "blur") then
+        return flash("Ambient border unavailable")
+    end
+    flash(on and "Ambient border off" or "Ambient border on","screen")
 end
 
 -- Audio normalization is one managed filter group with modes. Changing modes
@@ -1403,8 +1449,10 @@ local function menuRows()
     if m=="context" then
         add("Loop","loop",run("loop"),"loop",get("loop-file")~="no")
         local web=get("path",""):match("^https?://")
-        once(web and "Copy video URL" or "Copy file path","share","share")
-        once(web and "Copy URL at current time" or "Copy path with timestamp","share","copytime")
+        if web then
+            once("Copy video URL","share","share")
+            once("Copy URL at current time","share","copytime")
+        end
         once("Save screenshot","camera","shot")
         once("Copy transcript","text","copytranscript",copyTranscript)
         once("Copy debug info","list",nil,function()
@@ -1421,9 +1469,10 @@ local function menuRows()
                 current[t.type]=trackName(t)
             end
         end
-        add("Skip silence","speed",toggleSkipSilence,nil,skipSilenceEnabled())
+        go("Skip silence","speed","skipsilence",skipSilence.name(skipSilence.active()))
         go("Audio normalization","wave","audionorm",audioNormalizationName())
         add("Volume boost","volume",boost,nil,s.previousMax~=nil)
+        add("Ambient border","screen",ambient.toggle,"ambient",ambient.enabled())
         go("Audio track","speaker","audio",current.audio)
         go("Subtitles/CC","cc","sub",current.sub,"cc")
         local list,video,auto,blocked=videoQualities()
@@ -1455,6 +1504,12 @@ local function menuRows()
                 cmd("script-binding","quality_menu/video_formats_toggle")
             end)
             rows[#rows].detail="Full yt-dlp format list"
+        end
+    elseif m=="skipsilence" then
+        local active=skipSilence.active()
+        for _,mode in ipairs(skipSilence.modes) do
+            choice(mode.name,active==mode.id,function() skipSilence.set(mode.id) end)
+            rows[#rows].detail=mode.best
         end
     elseif m=="audionorm" then
         local active=audioNormalizationMode()
@@ -1539,7 +1594,7 @@ local function drawSpeedMenu()
     end
     opacity=1
 end
-local headings={audio="Audio track",sub="Subtitles/CC",audionorm="Audio normalization",video="Quality"}
+local headings={audio="Audio track",sub="Subtitles/CC",audionorm="Audio normalization",skipsilence="Skip silence",video="Quality"}
 local function qualityLabel(x,y,value,badge,auto,right,limit)
     local main,width=fit((auto and "Auto (" or "")..value,14,limit)
     local endWidth=auto and 6 or 0
@@ -1564,7 +1619,7 @@ local function drawMenu(dt)
     local rh=context and 40 or 48
     local top=heading and 53 or 8
     local count=clamp(floor((H-top-85)/rh),1,#rows)
-    local w=min(W-24,context and 324 or s.menu=="video" and 262 or s.menu=="settings" and 342 or s.menu=="audionorm" and 360 or 306)
+    local w=min(W-24,context and 324 or s.menu=="video" and 262 or s.menu=="settings" and 342 or (s.menu=="audionorm" or s.menu=="skipsilence") and 360 or 306)
     local h=count*rh+top+8
     local x=clamp(s.menuX or W-12-w,12,W-w-12)
     local y=clamp(s.menuY or H-62-h,8,H-h-62)
@@ -2587,7 +2642,7 @@ mp.register_script_message("osc-playlist",run("playlist"))
 mp.register_script_message("osc-tracklist",run("settings"))
 mp.register_script_message("osc-stats",run("stats"))
 mp.register_script_message("osc-audio-normalization-cycle",cycleAudioNormalization)
-mp.register_script_message("osc-toggle-skip-silence",toggleSkipSilence)
+mp.register_script_message("osc-toggle-skip-silence",skipSilence.toggle)
 mp.register_script_message("osc-skip",function(value)
     local delta=tonumber(value)
     if delta and delta~=0 then skip(delta) end
