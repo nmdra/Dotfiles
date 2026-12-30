@@ -2031,19 +2031,22 @@ local function drawControls(dt)
     local topRight=W-30
     local titleLimit
     if wc then
-        button("quit","close",W-21,21,34,"Close")
         if pip then
-            local px,pw,ph=W-188,104,32
+            local px,pw,ph=W-188,104,34
+            box(W-79,4,73,34,17,black,pillOpacity)
+            button("quit","close",W-21,21,34,"Close")
             local hitH=max(44,48/scale)
             local hover=region("pip-exit",px,0,pw,hitH,toggleMiniplayer,"Exit miniplayer","pip")
-            box(px,22-ph/2,pw,ph,16,black,.55)
-            if hover then box(px,22-ph/2,pw,ph,16,white,.18) end
-            icon("pip",px+20,22,19)
-            label(px+36,22,"Exit PiP",13,4,true)
+            box(px,4,pw,ph,17,black,.55)
+            if hover then box(px,4,pw,ph,17,white,.18) end
+            icon("pip",px+20,21,19)
+            label(px+36,21,"Exit PiP",13,4,true)
             button("minimize",nil,W-58,21,34,"Minimize",function() set("window-minimized",true) end)
             box(W-65,21,14,2,1,white)
             titleLimit=px-36
         else
+            box(W-117,4,110,34,17,black,pillOpacity)
+            button("quit","close",W-21,21,34,"Close")
             button("theater","screen",W-59,21,31,native("window-maximized") and "Restore" or "Maximize")
             button("minimize",nil,W-97,21,34,"Minimize",function() set("window-minimized",true) end)
             box(W-104,21,14,2,1,white)
@@ -2053,7 +2056,18 @@ local function drawControls(dt)
     end
     if not s.stats then
         local size=W<700 and 16 or 20
-        label(24,32,fit(get("media-title",""),size,titleLimit or (topRight-63)),size,4,true,white,1,true)
+        local limit=max(1,titleLimit or (topRight-63))
+        local titleText,titleWidth=fit(get("media-title",""),size,limit)
+        if titleWidth>=limit then titleText,titleWidth=fit(titleText,size) end
+        -- Libass renders Manrope smaller than the em estimate; keep the pill tight.
+        local fontName=tostring(opts.font or ""):lower()
+        titleWidth=titleWidth*(fontName:find("manrope",1,true) and .816 or .973)
+        if titleWidth>0 then
+            local padX=max(8,size*.45)
+            local pillH=34
+            box(24-padX,4,titleWidth+padX*2,pillH,17,black,pillOpacity)
+            label(24,21,titleText,size,4,true,white,1,true)
+        end
     end
 
     local playing=not native("pause")
