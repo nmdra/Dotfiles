@@ -44,6 +44,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - Streamlined the README with a text file-tree diagram, in-player shortcut guidance, and a KWin PiP highlight
 - Turned **Skip silence** into a mode submenu like **Audio normalization**; `F11` toggles Off ↔ last active mode, and audio mode keeps the existing filter behavior
 - Shortened the Subtitle skip-silence hint so it fits in Settings, added immediate Skip silence feedback, cached menu rows, and sped up subtitle-cue lookup and refresh
+- Gave Ambient border its own screen-with-rays icon in Settings and toggle feedback, replacing the generic window frame
 
 ### Removed
 

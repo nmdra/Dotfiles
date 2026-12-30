@@ -174,6 +174,7 @@ local paths={
 local frame="m 3 3 l 21 3 b 23 3 24 4 24 6 l 24 18 b 24 20 23 21 21 21 l 3 21 b 1 21 0 20 0 18 l 0 6 b 0 4 1 3 3 3 m 3 5 b 2 5 2 5 2 6 l 2 18 b 2 19 2 19 3 19 l 21 19 b 22 19 22 19 22 18 l 22 6 b 22 5 22 5 21 5"
 paths.pip=frame.." m 12 11 l 20 11 20 17 12 17"
 paths.screen=frame
+paths.ambient="m 7.2 8 l 16.8 8 b 18.4 8 19 8.6 19 10 l 19 15 b 19 16.4 18.4 17 16.8 17 l 7.2 17 b 5.6 17 5 16.4 5 15 l 5 10 b 5 8.6 5.6 8 7.2 8 m 7 10 l 7 15 17 15 17 10 m 11.15 2.4 l 12.85 2.4 l 12.85 5.9 l 11.15 5.9 m 11.15 19.1 l 12.85 19.1 l 12.85 22.6 l 11.15 22.6 m 6.76 2.36 l 5.56 3.56 l 8.04 6.04 l 9.24 4.84 m 17.24 2.36 l 18.44 3.56 l 15.96 6.04 l 14.76 4.84 m 6.76 22.64 l 5.56 21.44 l 8.04 18.96 l 9.24 20.16 m 17.24 22.64 l 18.44 21.44 l 15.96 18.96 l 14.76 20.16"
 paths.theater=frame.." m 2 15 l 22 15 22 17 2 17 m 10 6 l 7 10 10 13 9 14 4 10 9 5 m 14 6 l 15 5 20 10 15 14 14 13 17 10"
 paths.camera="m 1 6 l 6 6 8 3 16 3 18 6 23 6 23 21 1 21 m 3 8 l 3 19 21 19 21 8 17 8 15 5 9 5 7 8 m 12 8 b 19 8 19 18 12 18 5 18 5 8 12 8 m 12 10 b 8 10 8 16 12 16 16 16 16 10 12 10"
 paths.cc=frame.." m 11 10 b 10 6 4 7 4 12 4 17 10 18 11 14 l 9 13 b 8 16 6 15 6 12 6 9 8 8 9 11 m 20 10 b 19 6 13 7 13 12 13 17 19 18 20 14 l 18 13 b 17 16 15 15 15 12 15 9 17 8 18 11"
@@ -1346,7 +1347,7 @@ function ambient.toggle()
         return flash("Ambient border unavailable")
     end
     s.menuRows=nil
-    flash(on and "Ambient border off" or "Ambient border on","screen")
+    flash(on and "Ambient border off" or "Ambient border on","ambient")
 end
 
 -- Audio normalization is one managed filter group with modes. Changing modes
@@ -1482,7 +1483,7 @@ local function menuRows()
         go("Skip silence","speed","skipsilence",skipSilence.name(skipSilence.active()))
         go("Audio normalization","wave","audionorm",audioNormalizationName())
         add("Volume boost","volume",boost,nil,s.previousMax~=nil)
-        add("Ambient border","screen",ambient.toggle,"ambient",ambient.enabled())
+        add("Ambient border","ambient",ambient.toggle,"ambient",ambient.enabled())
         go("Audio track","speaker","audio",current.audio)
         go("Subtitles/CC","cc","sub",current.sub,"cc")
         local list,video,auto,blocked=videoQualities()
