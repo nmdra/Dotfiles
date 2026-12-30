@@ -2026,18 +2026,34 @@ local pillOpacity=.3
 local function drawControls(dt)
     local y=H-28
     local fs=native("fullscreen")
-    local wc=not fs and not native("border")
+    local pip=miniplayerActive()
+    local wc=not fs and (not native("border") or pip)
     local topRight=W-30
+    local titleLimit
     if wc then
         button("quit","close",W-21,21,34,"Close")
-        button("theater","screen",W-59,21,31,native("window-maximized") and "Restore" or "Maximize")
-        button("minimize",nil,W-97,21,34,"Minimize",function() set("window-minimized",true) end)
-        box(W-104,21,14,2,1,white)
-        topRight=W-140
+        if pip then
+            local px,pw,ph=W-188,104,32
+            local hitH=max(44,48/scale)
+            local hover=region("pip-exit",px,0,pw,hitH,toggleMiniplayer,"Exit miniplayer","pip")
+            box(px,22-ph/2,pw,ph,16,black,.55)
+            if hover then box(px,22-ph/2,pw,ph,16,white,.18) end
+            icon("pip",px+20,22,19)
+            label(px+36,22,"Exit PiP",13,4,true)
+            button("minimize",nil,W-58,21,34,"Minimize",function() set("window-minimized",true) end)
+            box(W-65,21,14,2,1,white)
+            titleLimit=px-36
+        else
+            button("theater","screen",W-59,21,31,native("window-maximized") and "Restore" or "Maximize")
+            button("minimize",nil,W-97,21,34,"Minimize",function() set("window-minimized",true) end)
+            box(W-104,21,14,2,1,white)
+            topRight=W-140
+            titleLimit=topRight-63
+        end
     end
     if not s.stats then
         local size=W<700 and 16 or 20
-        label(24,32,fit(get("media-title",""),size,topRight-63),size,4,true,white,1,true)
+        label(24,32,fit(get("media-title",""),size,titleLimit or (topRight-63)),size,4,true,white,1,true)
     end
 
     local playing=not native("pause")
@@ -2644,6 +2660,7 @@ mp.register_event("shutdown",function()
     cleanup()
 end)
 mp.observe_property("pause","bool",wake)
+mp.observe_property("user-data/pip/on","bool",wake)
 mp.observe_property("current-tracks/sub/codec","string",captionCodecChanged)
 mp.observe_property("sid","string",function() s.linesAt=0 s.menuRows=nil end)
 mp.observe_property("chapter-list","native",function(_,v) s.chapters=v or {} end)

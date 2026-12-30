@@ -8,7 +8,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 - **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. Settings → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
 - **Night Color** turns off KDE Night Light while a video plays and restores it on pause or stop. Audio-only playback is left untouched.
 - **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under Settings → Ambient border.
-- **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. It follows aspect-ratio and screen-layout changes, and restores the original geometry, maximize/fullscreen, border, and window flags on exit. Toggle it from the Miniplayer button.
+- **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. It follows aspect-ratio and screen-layout changes, and restores the original geometry, maximize/fullscreen, border, and window flags on exit. Toggle it from the Miniplayer button, or use the larger **Exit PiP** button in the top-right controls while pinned.
 
 ## What this config uses
 

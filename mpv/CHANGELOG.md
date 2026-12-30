@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 - KWin PiP uses KWin's `noBorder` instead of toggling mpv's `border` option, avoiding geometry drift between pin and unpin
 - KWin PiP follows aspect-ratio changes across playlist items and repositions itself when the output, screen layout, or desktop changes
 - KWin PiP replaces the shell/qdbus sleep runner with direct async DBus calls and a small per-process D-Bus acknowledgement helper for verified success/failure
+- The controls overlay shows a prominent `Exit PiP` button in the top-right while pinned, with a larger click target and shortened title to avoid overlap
 
 ### Fixed
 
