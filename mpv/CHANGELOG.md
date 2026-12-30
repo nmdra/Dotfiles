@@ -4,6 +4,22 @@ All notable changes to this configuration are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026-12-30]
+
+### Changed
+
+- KWin PiP now restores the original maximize/fullscreen state, window borders, skip flags, keep-below state, and desktop state on unpin, and can optionally restore the original desktop with `restore_desktop=yes`
+- KWin PiP uses KWin's `noBorder` instead of toggling mpv's `border` option, avoiding geometry drift between pin and unpin
+- KWin PiP follows aspect-ratio changes across playlist items and repositions itself when the output, screen layout, or desktop changes
+- KWin PiP replaces the shell/qdbus sleep runner with direct async DBus calls and a small per-process D-Bus acknowledgement helper for verified success/failure
+
+### Fixed
+
+- Failed pin/unpin calls now roll back mpv options and window state instead of leaving mpv borderless or reporting PiP as active when it is not
+- KWin script failures and missing mpv windows are now detected instead of silently succeeding
+- KWin restarts while pinned no longer lose the original window geometry, because mpv keeps the saved state for unpin
+- Temp script and helper files are cleaned up on errors and exit, and config geometry values are clamped to valid ranges
+
 ## [2026-12-29]
 
 ### Added

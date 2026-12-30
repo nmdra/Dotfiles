@@ -8,7 +8,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 - **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. Settings → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
 - **Night Color** turns off KDE Night Light while a video plays and restores it on pause or stop. Audio-only playback is left untouched.
 - **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under Settings → Ambient border.
-- **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. Toggle it from the Miniplayer button.
+- **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. It follows aspect-ratio and screen-layout changes, and restores the original geometry, maximize/fullscreen, border, and window flags on exit. Toggle it from the Miniplayer button.
 
 ## What this config uses
 
@@ -45,7 +45,7 @@ To check keybindings while playing, open **More options** (right-click the video
 - `quality-menu.lua`: yt-dlp format picker with a 1080p video cap, an **Auto** row, and separate audio and video handling.
 - `skipsilence.lua`: Off, Audio (`silencedetect`), and Subtitles (cue-gap) silence skipping; configured in `script-opts/skipsilence.conf`.
 - `betterchapters.lua`, `reload.lua`, `seek-to.lua`, `autoload.lua`, `night-color.lua`: chapter navigation, stream reload, timestamp jump, neighboring-file playlist loading, and KDE Night Light control.
-- `kwin-pip.lua`: KDE Plasma 6 Wayland picture-in-picture and always-on-top miniplayer; configured in `script-opts/kwin-pip.conf`.
+- `kwin-pip.lua`: KDE Plasma 6 Wayland picture-in-picture and always-on-top miniplayer; configured in `script-opts/kwin-pip.conf`. Uses `qdbus6`/`qdbus` plus a tiny per-process Python/D-Bus acknowledgement helper to verify KWin actions and restore the saved window state.
 
 ## Controller configuration
 
