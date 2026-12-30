@@ -2435,6 +2435,10 @@ local function release(cancel)
     if r.id=="seek" then
         if not cancel then seek(r.t) end
         set("pause",r.paused)
+        if r.scrubbing then
+            set("user-data/youtube_layout/scrubbing",false)
+            r.scrubbing=nil
+        end
     elseif cancel then return
     elseif r.id=="video" then
         cancelClick()
@@ -2456,6 +2460,10 @@ local function left(e)
     if r.id=="seek" then
         r.paused=native("pause")
         r.fine=false
+        if not r.paused then
+            r.scrubbing=true
+            set("user-data/youtube_layout/scrubbing",true)
+        end
         set("pause",true)
     end
     s.drag=r

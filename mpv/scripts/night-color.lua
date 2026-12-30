@@ -5,6 +5,18 @@
 
 local night_color_script_disabled = false
 local qdbus_cmd = nil
+local pending_restore = nil
+
+local function is_scrubbing()
+    return mp.get_property_native("user-data/youtube_layout/scrubbing") == true
+end
+
+local function cancel_pending_restore()
+    if pending_restore then
+        pending_restore:kill()
+        pending_restore = nil
+    end
+end
 
 local function run_command(args)
     local result = mp.command_native({
@@ -85,6 +97,7 @@ local function is_audio_file()
 end
 
 local function restore_night_color()
+    cancel_pending_restore()
     if not night_color_script_disabled then
         return
     end
@@ -121,9 +134,21 @@ end
 
 local function handle_pause_change(_, is_paused)
     if is_paused then
-        restore_night_color()
-    elseif not is_audio_file() then
-        disable_night_color_for_video()
+        -- The controller briefly pauses playback while dragging the seekbar.
+        -- Wait so a click or short scrub does not toggle Night Light.
+        cancel_pending_restore()
+        pending_restore = mp.add_timeout(0.25, function()
+            pending_restore = nil
+            if is_scrubbing() or not mp.get_property_bool("pause", false) then
+                return
+            end
+            restore_night_color()
+        end)
+    else
+        cancel_pending_restore()
+        if not is_audio_file() then
+            disable_night_color_for_video()
+        end
     end
 end
 
