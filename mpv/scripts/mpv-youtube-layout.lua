@@ -1465,7 +1465,6 @@ local function menuRows()
             once("Copy video URL","share","share")
             once("Copy URL at current time","share","copytime")
         end
-        once("Save screenshot","camera","shot")
         once("Copy transcript","text","copytranscript",copyTranscript)
         once("Copy debug info","list",nil,function()
             local out={}
