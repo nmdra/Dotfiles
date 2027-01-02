@@ -2034,7 +2034,7 @@ local function drawBadges(limit,hide)
         if i>5 then break end
         local text=clean(b.text or "")
         local iconName=b.icon=="audio" and "volume" or b.icon=="subtitle" and "cc" or b.icon
-        local path=iconName and paths[iconName] and iconName or nil
+        local path=iconName and (iconName=="volume" or iconName=="muted" or paths[iconName]) and iconName or nil
         if text~="" or path then
             local textW=text~="" and select(2,fit(text,size))*factor or 0
             local iconW=path and iconSize or 0
