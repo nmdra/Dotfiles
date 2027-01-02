@@ -28,15 +28,19 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 
 ## Showcase
 
-| Main controls and captions | Audio normalization modes |
+| Main controls, captions, and stream badges | Audio normalization modes |
 | :---: | :---: |
-| ![Main control bar, timeline, and YouTube-style captions during anime playback](screenshots/01-main-controls.webp) | ![Audio normalization submenu showing Loudness, Dynamic, Stable volume, Vocal boost, and Off modes with hints](screenshots/02-audio-normalization.webp) |
-| More options menu: Copy transcript, screenshot, debug info, shortcuts, and stats | Playback speed panel with slider, presets, ± buttons, and active-speed marker |
-| ![More options context menu with Copy transcript and other actions](screenshots/03-more-options.webp) | ![Playback speed panel with 1.25x speed active and preset buttons](screenshots/04-speed-panel.webp) |
+| ![Main control bar, stream badge strip, timeline, and YouTube-style captions during anime playback](screenshots/01-main-controls.webp) | ![Audio normalization submenu showing Loudness, Dynamic, Stable volume, Vocal boost, and Off modes with hints](screenshots/02-audio-normalization.webp) |
+| Playback settings: Skip silence, Audio normalization, Volume boost, Ambient border, track pickers, and Quality | More options menu: Loop, Copy transcript, Copy debug info, Keyboard shortcuts, and Stats for nerds |
+| ![Playback settings panel showing Skip silence, Audio normalization, Volume boost, Ambient border, Audio track, Subtitles/CC, and Quality rows](screenshots/03-playback-settings.webp) | ![More options context menu with Loop, Copy transcript, Copy debug info, Keyboard shortcuts, and Stats for nerds](screenshots/04-more-options.webp) |
+| Playback speed panel with slider, presets, ± buttons, and active-speed marker | Fast-forward seek overlay showing a 20-second jump and timeline marker |
+| ![Playback speed panel with 1.25x speed active, slider, ± buttons, and preset buttons](screenshots/05-speed-panel.webp) | ![Fast-forward overlay showing a 20-second seek icon, +20 timeline marker, and stream badges during anime playback](screenshots/06-fast-forward.webp) |
+| In this video: Chapters panel with thumbnails, timecodes, and chapter actions | In this video: Transcript panel with timed dialogue lines and active-line highlight |
+| ![Chapters side panel showing Part 1, Intro, Part 2, and Credits with thumbnails and timecodes](screenshots/07-chapters-panel.webp) | ![Transcript side panel showing timed dialogue lines with the active line highlighted](screenshots/08-transcript-panel.webp) |
 
 ## Controls
 
-The main control bar includes Autoplay, Save screenshot, In this video, Subtitles/CC, Speed, Settings, Miniplayer, Theater, Fullscreen, and More options buttons. The speed button shows the current speed and opens a panel with a slider, ± buttons, and presets. Non-1× speeds get a red underline. More options opens with right-click or `MENU` and includes Copy transcript.
+The main control bar includes Autoplay, Save screenshot, In this video, Subtitles/CC, Speed, Settings, Miniplayer, Theater, Fullscreen, and More options buttons. The speed button shows the current speed and opens a panel with a slider, ± buttons, and presets. Non-1× speeds get a red underline. More options opens with right-click or `MENU` and includes Copy transcript. In this video opens the Timeline, Chapters, and Transcript side panel; seeking shows a fast-forward/rewind feedback overlay with the jump amount.
 
 To check keybindings while playing, open **More options** (right-click the video or press `MENU`) and choose **Keyboard shortcuts**. The panel is built from `input.conf` and the loaded scripts, so it always reflects the active bindings.
 
