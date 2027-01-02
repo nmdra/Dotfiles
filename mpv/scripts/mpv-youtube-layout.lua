@@ -6,7 +6,7 @@ local assdraw = require "mp.assdraw"
 local opts = {
     scale = 1, hideDelay = 2.6, pauseHideDelay = 3, skipBy = 5, skipByMore = 10, volumeStep = 5,
     showShortcutTooltip = true, showChapterTooltip = true, thumbnails = true, preloadThumbnails = true,
-    thumbnailSize = 360, playlistScrollStep = .21, shortcuts = true,
+    thumbnailSize = 360, playlistScrollStep = .21, shortcuts = true, badges = true,
     font = "Arial", seekbarFgColor = "3300FF",
     preferEnglishDialogue = true, repairClosedCaptions = true,
 }
@@ -91,7 +91,7 @@ local overlay = mp.create_osd_overlay("ass-events")
 overlay.z = 1000
 local s = {playlist={},fade=1, last=clock(), frame=0, chapters={}, tracks={}, mx=-1, my=-1,
     spin=0, vol=0, seek=0, dock=0, grid=0, stats=false, offset=0, page=0, actions={}, keys={},
-    panelScroll=0, panelVelocity=0, menuDir=0, toggles={}}
+    panelScroll=0, panelVelocity=0, menuDir=0, toggles={}, badges={}}
 local function wake() s.last=clock() s.refresh=0 end
 local function flash(label, icon)
     s.flash={text=label,icon=icon,at=clock()}
@@ -2021,6 +2021,32 @@ local function button(id,ico,x,y,size,tip,fn,actionId,dt)
     else icon(ico,x,y,d) end
 end
 local pillOpacity=.3
+local function drawBadges(limit,hide)
+    if hide or not opts.badges or W<480 or #s.badges==0 then return end
+    local size,height,pad,gap,iconSize,textGap=11,24,9,6,12,4
+    local factor=tostring(opts.font or ""):lower():find("manrope",1,true) and .816 or .973
+    local x,top,maxX=24,43,24+max(0,limit)
+    for i,b in ipairs(s.badges) do
+        if i>5 then break end
+        local text=clean(b.text or "")
+        local path=b.icon=="audio" and "volume" or b.icon=="subtitle" and "cc" or nil
+        if text~="" or path then
+            local textW=text~="" and select(2,fit(text,size))*factor or 0
+            local iconW=path and iconSize or 0
+            local iconGap=iconW>0 and textW>0 and textGap or 0
+            local pillW=pad*2+iconW+iconGap+textW
+            if x+pillW>maxX then break end
+            box(x,top,pillW,height,height/2,black,pillOpacity)
+            local tx=x+pad
+            if path then
+                icon(path,tx+iconW/2,top+height/2,iconSize)
+                tx=tx+iconW+iconGap
+            end
+            if textW>0 then label(tx,top+height/2,text,size,4,true) end
+            x=x+pillW+gap
+        end
+    end
+end
 local function drawControls(dt)
     local y=H-28
     local fs=native("fullscreen")
@@ -2066,6 +2092,7 @@ local function drawControls(dt)
             box(24-padX,4,titleWidth+padX*2,pillH,17,black,pillOpacity)
             label(24,21,titleText,size,4,true,white,1,true)
         end
+        drawBadges(limit,pip)
     end
 
     local playing=not native("pause")
@@ -2646,6 +2673,7 @@ local function cleanup(keepCovers)
     if s.margin then setMargin(0) s.margin=nil end
     s.loaded,s.menu,s.panel,s.loop,s.skip,s.flash,s.lines,s.source=nil,nil,nil,nil,nil,nil,nil,nil
     s.menuRows,s.menuRowsAt,s.rows=nil,0,nil
+    s.badges={}
     s.ranges,s.readCache={},0
     s.wasLower=nil
     s.grid,s.dock=0,0
@@ -2691,6 +2719,19 @@ mp.observe_property("playlist","native",function(_,v)
     s.refresh=0
 end)
 mp.observe_property("track-list","native",function(_,v) s.tracks=v or {} s.menuRows=nil end)
+mp.observe_property("user-data/youtube_badges/list","native",function(_,value)
+    local badges={}
+    if type(value)=="table" then
+        for _,b in ipairs(value) do
+            if type(b)=="table" and (type(b.text)=="string" or type(b.icon)=="string") then
+                badges[#badges+1]={icon=type(b.icon)=="string" and b.icon or nil,text=type(b.text)=="string" and b.text or ""}
+                if #badges>=5 then break end
+            end
+        end
+    end
+    s.badges=badges
+    wake()
+end)
 mp.register_script_message("osc-chapterlist",run("chapters"))
 mp.register_script_message("osc-playlist",run("playlist"))
 mp.register_script_message("osc-tracklist",run("settings"))

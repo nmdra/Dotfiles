@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 
 ## [2027-01-02]
 
+### Added
+
+- Added `mpv-youtube-badges.lua` to publish a minimal stream-badge list through `user-data/youtube_badges/list`
+- Added a compact badge strip under the title showing resolution, HDR10/HLG/10-bit, video codec, audio codec/channels/language, and active subtitle language
+- Added `badges=yes` to `script-opts/mpv-youtube-layout.conf` and documented badge behavior in `README.md`
+
 ### Changed
 
 - Aligned the title, window controls, and Exit PiP pill on the top row with dark translucent pill backgrounds and a width-fitted title pill

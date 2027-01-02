@@ -6,6 +6,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 
 - **Skip Silence** speeds through quiet audio using FFmpeg `silencedetect`, or through long gaps between text subtitle cues. Choose `Off`, `Audio`, or `Subtitles` under Settings → Skip silence. Details in [Skip silence](#skip-silence).
 - **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. Settings → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
+- **Stream badges** show a compact strip under the title with resolution, visual format, video codec, audio details, and the active subtitle language. Details in [Stream badges](#stream-badges).
 - **Night Color** turns off KDE Night Light while a video plays and restores it on pause or stop. Audio-only playback is left untouched.
 - **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under Settings → Ambient border.
 - **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. It follows aspect-ratio and screen-layout changes, and restores the original geometry, maximize/fullscreen, border, and window flags on exit. Toggle it from the Miniplayer button, or use the larger **Exit PiP** button in the top-right controls while pinned.
@@ -17,6 +18,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 - KWin PiP on KDE Plasma Wayland for the miniplayer.
 - `hwdec=auto-copy-safe` for hardware decoding.
 - Controller-managed audio normalization, with Dynamic (`dynaudnorm`) as the default mode.
+- Minimal stream badges computed by `mpv-youtube-badges.lua` and drawn by the controller under the title.
 - Skip Silence modes (`Off` / `Audio` / `Subtitles`) in playback settings.
 - Ambient border uses mpv's native blurred border background (`border-background=blur`, `background-blur-radius=28`), toggled from playback settings.
 - Night Color turns off KDE Night Light during video playback and restores it on pause or stop; audio-only files are left untouched.
@@ -40,7 +42,8 @@ To check keybindings while playing, open **More options** (right-click the video
 
 ## Scripts
 
-- `mpv-youtube-layout.lua`: primary controller (pinned to commit `4348133`) with the YouTube-style control bar, built-in seek previews and playlist covers, speed and volume sliders, chapters, settings, stats, and More videos.
+- `mpv-youtube-layout.lua`: primary controller (pinned to commit `4348133`) with the YouTube-style control bar, built-in seek previews and playlist covers, speed and volume sliders, chapters, settings, stats, badges, and More videos.
+- `mpv-youtube-badges.lua`: minimal stream-badge metadata script linked to the controller through `user-data/youtube_badges/list`.
 - `playlistmanager.lua`: visual playlist with sort, shuffle, remove, and save.
 - `quality-menu.lua`: yt-dlp format picker with a 1080p video cap, an **Auto** row, and separate audio and video handling.
 - `skipsilence.lua`: Off, Audio (`silencedetect`), and Subtitles (cue-gap) silence skipping; configured in `script-opts/skipsilence.conf`.
@@ -54,17 +57,31 @@ To check keybindings while playing, open **More options** (right-click the video
 ```ini
 shortcuts=no
 font=Manrope
+badges=yes
 thumbnails=yes
 preloadThumbnails=yes
 thumbnailSize=360
 ```
 
 - `shortcuts=no` leaves keyboard input to `input.conf` and the bundled scripts. Mouse controls on the video and timeline still work.
+- `badges=yes` shows the compact stream badge strip under the title.
 - `thumbnails=yes` enables local seekbar previews and playlist covers.
 - `preloadThumbnails=yes` preloads thumbnails around the timeline and in the playlist.
 - `thumbnailSize=360` sets the thumbnail cache width in pixels.
 - KWin PiP is the only miniplayer implementation.
 - Seek previews decode local files only. Remote URL previews are not supported.
+
+### Stream badges
+
+`mpv-youtube-badges.lua` publishes a compact badge list under the title, and the controller renders it with the same pills, font, and fade behavior as the rest of the UI. Empty categories are omitted.
+
+- **Resolution:** `4K`, `1440p`, `1080p`, `720p`, `576p`, `480p`, `360p`, `240p`, or `144p`.
+- **Visual:** `HDR10`, `HLG`, or `10-BIT`; SDR and 8-bit stay hidden.
+- **Video codec:** `AV1`, `HEVC`, `AVC`, or `VP9`.
+- **Audio:** codec + multichannel layout + language, for example `AAC 5.1 EN`. Stereo `2.0` is omitted.
+- **Subtitles:** the active subtitle language with the CC icon, or `CC` if the track has no language tag.
+
+Only reliably available metadata is shown. Filename-derived quality tags, streaming services, IMAX, Dolby Atmos/DTS:X, and flags are intentionally excluded. The strip shows at most five pills, drops lower-priority pills when width is tight, hides in PiP, stats, and very narrow windows, and fades with the controls.
 
 ### Playback settings
 
@@ -142,6 +159,7 @@ mpv/
 │   ├── autoload.lua
 │   ├── betterchapters.lua
 │   ├── kwin-pip.lua
+│   ├── mpv-youtube-badges.lua
 │   ├── mpv-youtube-layout.lua
 │   ├── night-color.lua
 │   ├── playlistmanager.lua
