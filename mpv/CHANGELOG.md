@@ -4,6 +4,22 @@ All notable changes to this configuration are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2027-01-02]
+
+### Changed
+
+- Aligned the title, window controls, and Exit PiP pill on the top row with dark translucent pill backgrounds and a width-fitted title pill
+- Updated controller icons to YouTube player and Material geometry, adding dedicated PiP exit and theater mode icons while keeping the classic camera icon for Save screenshot
+- Increased ambient border `background-blur-radius` to 90
+
+### Removed
+
+- Removed Save screenshot from the More options menu while keeping the toolbar button and shortcut
+
+### Fixed
+
+- Prevented Night Color flicker while scrubbing the seekbar by debouncing pause changes and ignoring the controller's transient seek pause
+
 ## [2026-12-30]
 
 ### Changed
