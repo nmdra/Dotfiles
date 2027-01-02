@@ -79,11 +79,13 @@ local function collect()
     local isVideo = vtrack.type == "video" and not vtrack.image and not vtrack.albumart
     if isVideo then
         local resolution = resolutionLabel(video)
-        if resolution then out[#out+1] = { id = "resolution", text = resolution } end
+        if resolution then out[#out+1] = { id = "resolution", icon = "resolution", text = resolution } end
         local visual = visualLabel(video)
-        if visual then out[#out+1] = { id = "visual", text = visual } end
+        if visual then
+            out[#out+1] = { id = "visual", icon = visual == "10-BIT" and "depth" or "hdr", text = visual }
+        end
         local codec = videoCodecs[lower(vtrack.codec or get("video-format"))]
-        if codec then out[#out+1] = { id = "video", text = codec } end
+        if codec then out[#out+1] = { id = "video", icon = "codec", text = codec } end
     end
 
     local audio = native("audio-params", {}) or {}

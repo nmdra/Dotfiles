@@ -73,7 +73,7 @@ thumbnailSize=360
 
 ### Stream badges
 
-`mpv-youtube-badges.lua` publishes a compact badge list under the title, and the controller renders it with the same pills, font, and fade behavior as the rest of the UI. Empty categories are omitted.
+`mpv-youtube-badges.lua` publishes a compact badge list under the title, and the controller renders it with the same pills, inline vector icons, font, and fade behavior as the rest of the UI. Empty categories are omitted.
 
 - **Resolution:** `4K`, `1440p`, `1080p`, `720p`, `576p`, `480p`, `360p`, `240p`, or `144p`.
 - **Visual:** `HDR10`, `HLG`, or `10-BIT`; SDR and 8-bit stay hidden.
