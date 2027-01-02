@@ -10,10 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and
 
 - Added `mpv-youtube-badges.lua` to publish a minimal stream-badge list through `user-data/youtube_badges/list`
 - Added a compact badge strip under the title with matching inline vector icons for resolution, HDR/10-bit, video codec, audio codec/channels/language, and active subtitle language
+- Added a bitrate badge with a matching inline waveform icon, using track/yt-dlp metadata or average local file bitrate
 - Added `badges=yes` to `script-opts/mpv-youtube-layout.conf` and documented badge behavior in `README.md`
 
 ### Changed
 
+- Replaced the codec badge icon with a filmstrip/play glyph and raised the badge cap from five to six pills
 - Aligned the title, window controls, and Exit PiP pill on the top row with dark translucent pill backgrounds and a width-fitted title pill
 - Updated controller icons to YouTube player and Material geometry, adding dedicated PiP exit and theater mode icons while keeping the classic camera icon for Save screenshot
 - Increased ambient border `background-blur-radius` to 90

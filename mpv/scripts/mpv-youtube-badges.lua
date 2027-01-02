@@ -7,7 +7,7 @@ local get, native = mp.get_property, mp.get_property_native
 
 local property = "user-data/youtube_badges/list"
 local loaded, pending, last = false, false, nil
-local ytdlLanguage
+local ytdlLanguage, ytdlBitrate
 
 local languageCodes = {
     ara = "ar", ben = "bn", bul = "bg", cat = "ca", ces = "cs", chi = "zh",
@@ -29,6 +29,56 @@ local audioCodecs = {
 local channelNames = { [6] = "5.1", [7] = "6.1", [8] = "7.1" }
 
 local function lower(value) return tostring(value or ""):lower() end
+
+local function firstPositive(...)
+    for i = 1, select("#", ...) do
+        local value = tonumber((select(i, ...)))
+        if value and value > 0 then return value end
+    end
+    return nil
+end
+
+local function ytdlBitrateFrom(parsed)
+    if type(parsed) ~= "table" then return nil end
+    if type(parsed.requested_formats) == "table" then
+        for _, format in ipairs(parsed.requested_formats) do
+            if type(format) == "table" and lower(format.vcodec) ~= "none"
+                and lower(format.vcodec) ~= "" then
+                local value = firstPositive(format.vbr, format.tbr)
+                if value then return value * 1000 end
+            end
+        end
+    end
+    local value = firstPositive(parsed.vbr, parsed.tbr)
+    if value then return value * 1000 end
+    return nil
+end
+
+local function bitrateLabel(value)
+    value = tonumber(value)
+    if not value or value <= 0 then return nil end
+    if value >= 1000000 then return string.format("%.1f Mbps", value / 1000000) end
+    if value >= 1000 then return string.format("%.0f kbps", value / 1000) end
+    return nil
+end
+
+local function bitrateValue(isVideo, hasAudio, vtrack, atrack)
+    local value
+    if isVideo then
+        value = firstPositive(vtrack["demux-bitrate"], get("video-bitrate"))
+    elseif hasAudio then
+        value = firstPositive(atrack["demux-bitrate"], get("audio-bitrate"))
+    end
+    if not value then value = ytdlBitrate end
+    if not value then
+        local size = tonumber(get("file-size"))
+        local duration = tonumber(get("duration"))
+        if size and size > 0 and duration and duration > 0 then
+            value = size * 8 / duration
+        end
+    end
+    return value
+end
 
 local function languageTag(value)
     local text = lower(value):match("^%s*(.-)%s*$")
@@ -77,6 +127,9 @@ local function collect()
     local video = native("video-params", {}) or {}
     local vtrack = native("current-tracks/video", {}) or {}
     local isVideo = vtrack.type == "video" and not vtrack.image and not vtrack.albumart
+    local audio = native("audio-params", {}) or {}
+    local atrack = native("current-tracks/audio", {}) or {}
+    local hasAudio = atrack.type == "audio"
     if isVideo then
         local resolution = resolutionLabel(video)
         if resolution then out[#out+1] = { id = "resolution", icon = "resolution", text = resolution } end
@@ -88,9 +141,10 @@ local function collect()
         if codec then out[#out+1] = { id = "video", icon = "codec", text = codec } end
     end
 
-    local audio = native("audio-params", {}) or {}
-    local atrack = native("current-tracks/audio", {}) or {}
-    if atrack.type == "audio" then
+    local bitrate = bitrateLabel(bitrateValue(isVideo, hasAudio, vtrack, atrack))
+    if bitrate then out[#out+1] = { id = "bitrate", icon = "bitrate", text = bitrate } end
+
+    if hasAudio then
         local parts = {}
         local codec = audioCodecs[lower(atrack.codec)]
         if codec then parts[#parts+1] = codec end
@@ -155,12 +209,14 @@ mp.register_event("file-loaded", function()
 end)
 mp.register_event("end-file", function()
     loaded = false
+    ytdlLanguage, ytdlBitrate = nil, nil
     clear()
 end)
 
 for _, name in ipairs({
     "video-params", "audio-params", "current-tracks/video", "current-tracks/audio",
-    "current-tracks/sub", "track-list",
+    "current-tracks/sub", "track-list", "video-bitrate", "audio-bitrate",
+    "file-size", "duration",
 }) do
     mp.observe_property(name, "native", function()
         if loaded then schedule() end
@@ -170,11 +226,12 @@ mp.observe_property("sub-visibility", "bool", function()
     if loaded then schedule() end
 end)
 mp.observe_property("user-data/mpv/ytdl/json-subprocess-result", "native", function(_, value)
-    ytdlLanguage = nil
+    ytdlLanguage, ytdlBitrate = nil, nil
     if type(value) == "table" and type(value.stdout) == "string" and value.stdout ~= "" then
         local parsed = utils.parse_json(value.stdout)
-        if type(parsed) == "table" and type(parsed.language) == "string" then
-            ytdlLanguage = parsed.language
+        if type(parsed) == "table" then
+            if type(parsed.language) == "string" then ytdlLanguage = parsed.language end
+            ytdlBitrate = ytdlBitrateFrom(parsed)
         end
     end
     if loaded then schedule() end

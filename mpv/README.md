@@ -6,7 +6,7 @@ This is my mpv setup: [mpv YouTube Layout](https://github.com/Camren584/mpv-yout
 
 - **Skip Silence** speeds through quiet audio using FFmpeg `silencedetect`, or through long gaps between text subtitle cues. Choose `Off`, `Audio`, or `Subtitles` under Settings → Skip silence. Details in [Skip silence](#skip-silence).
 - **Audio normalization** keeps one filter active at a time: Loudness, Dynamic (default), Stable volume, Vocal boost, or Off. Settings → Audio normalization shows what each mode is best for. Details in [Audio normalization](#audio-normalization).
-- **Stream badges** show a compact strip under the title with resolution, visual format, video codec, audio details, and the active subtitle language. Details in [Stream badges](#stream-badges).
+- **Stream badges** show a compact strip under the title with resolution, visual format, video codec, bitrate, audio details, and the active subtitle language. Details in [Stream badges](#stream-badges).
 - **Night Color** turns off KDE Night Light while a video plays and restores it on pause or stop. Audio-only playback is left untouched.
 - **Ambient border** fills empty window space with mpv's native blurred border background (`border-background=blur`). Toggle it under Settings → Ambient border.
 - **KWin PiP** shrinks the video into a screen-corner miniplayer on KDE Plasma 6 Wayland, keeping it above other windows and hidden from the taskbar and Alt+Tab. It follows aspect-ratio and screen-layout changes, and restores the original geometry, maximize/fullscreen, border, and window flags on exit. Toggle it from the Miniplayer button, or use the larger **Exit PiP** button in the top-right controls while pinned.
@@ -78,10 +78,11 @@ thumbnailSize=360
 - **Resolution:** `4K`, `1440p`, `1080p`, `720p`, `576p`, `480p`, `360p`, `240p`, or `144p`.
 - **Visual:** `HDR10`, `HLG`, or `10-BIT`; SDR and 8-bit stay hidden.
 - **Video codec:** `AV1`, `HEVC`, `AVC`, or `VP9`.
+- **Bitrate:** video bitrate from the current track or yt-dlp metadata, falling back to average file bitrate for local files (audio bitrate for audio-only files). Hidden when unavailable.
 - **Audio:** codec + multichannel layout + language, for example `AAC 5.1 EN`. Stereo `2.0` is omitted.
 - **Subtitles:** the active subtitle language with the CC icon, or `CC` if the track has no language tag.
 
-Only reliably available metadata is shown. Filename-derived quality tags, streaming services, IMAX, Dolby Atmos/DTS:X, and flags are intentionally excluded. The strip shows at most five pills, drops lower-priority pills when width is tight, hides in PiP, stats, and very narrow windows, and fades with the controls.
+Only reliably available metadata is shown. Filename-derived quality tags, streaming services, IMAX, Dolby Atmos/DTS:X, and flags are intentionally excluded. The strip shows at most six pills, drops lower-priority pills when width is tight, hides in PiP, stats, and very narrow windows, and fades with the controls.
 
 ### Playback settings
 
